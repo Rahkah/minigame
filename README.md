@@ -59,3 +59,9 @@ git push
         ├── Scene.ts                    # 场景生命周期接口
         └── DemoScene.ts                # 示例交互场景（可直接替换为正式玩法）
 ```
+
+## 《已阅》（单文件 three.js 小游戏）
+
+- 文件：`public/yiyue.html`，单个 HTML，可直接用浏览器打开（需联网从 CDN 加载 three.js 和字体）。
+- `npm run dev` 后访问 `/yiyue.html`；`npm run deploy` 后线上地址为 `https://rahkah.github.io/minigame/yiyue.html`。
+- 调色板、后处理（量化 / 抖动 / 套色错位 / 颗粒 / 降分辨率）、定格帧率、手感参数都在文件顶部的 `CONFIG` 里。游戏中按 `O` 可临时开关后处理做对比。
