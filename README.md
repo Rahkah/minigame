@@ -65,3 +65,10 @@ git push
 - 文件：`public/yiyue.html`，单个 HTML，可直接用浏览器打开（需联网从 CDN 加载 three.js 和字体）。
 - `npm run dev` 后访问 `/yiyue.html`；`npm run deploy` 后线上地址为 `https://rahkah.github.io/minigame/yiyue.html`。
 - 调色板、后处理（量化 / 抖动 / 套色错位 / 颗粒 / 降分辨率）、定格帧率、手感参数都在文件顶部的 `CONFIG` 里。游戏中按 `O` 可临时开关后处理做对比。
+
+## 《水位线》概念阶段（three.js 美术方向）
+
+- 概念文档：`docs/concept/README.md`（整体概念、世界观、章节、角色、美术方向、技术验证、待讨论问题）。
+- 概念图：`docs/concept/renders/`，全部由 three.js 实时渲染。
+- 可交互的概念场景：`public/concept/`。`npm run dev` 后访问 `/concept/town.html`（参数 `?chapter=1..5`、`?view=portrait`、`?layer=flat|toon|line|post|full`）、`/concept/room.html`、`/concept/concert.html`、`/concept/underwater.html`、`/concept/characters.html`。
+- 共享的风格化渲染库在 `public/concept/lib/style.js`，正式游戏可以直接沿用。

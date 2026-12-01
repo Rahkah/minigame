@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>水位线 · 鹭溪镇</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+KuaiLe&family=Long+Cang&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./lib/collage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="overlay"></div>
+<script type="module">
+import { THREE, G, PAL, C, params, rng, makeRenderer, makePost, lights, sky, water, fontsReady, done, toon, outline } from './lib/style.js';
+import { buildTown, poles, clouds, egrets, H, riverZ, rowHeight, FLATS } from './lib/town.js';
+import { makeKid, makeBike } from './lib/characters.js';
+import { overlayFor } from './lib/overlays.js';
+
+// ?chapter=key|1..5  ?view=key|portrait  ?layer=flat|toon|line|post|full  ?ui=0/1
+const chapter = params.get('chapter') ?? 'key';
+const view = params.get('view') ?? 'key';
+const layer = params.get('layer') ?? 'full';
+const ui = params.get('ui') ?? '1';
+
+// 章节：时间、天色、水面高度（水位线固定在 15.5 = 海拔 156.5m）
+const WL = 15.5;
+const CH = {
+  key: { water: 0.0, sun: [-0.9, 0.16, 0.55], sunC: '#ffc489', sunI: 2.7, sky: ['#5f63b8', '#ef93ad', '#ffd2a1'], h1: [0.0, 0.1], h2: [0.07, 0.3], hemi: ['#9d8fd6', '#d9876c', 1.2], fog: '#f4c3b3', glow: 0.9, lit: 0.22, wShallow: '#86d3c4', wDeep: '#3f8d9b', wSky: '#f7b9b5', rim: '#ffd0a0', cloud: '#ffe9e0' },
+  1: { water: 0.0, sun: [-0.35, 0.9, 0.45], sunC: '#fff2d6', sunI: 2.5, sky: ['#3f8fd6', '#8fd0ee', '#e6f6ef'], hemi: ['#8fb0e8', '#c9b48a', 1.25], fog: '#cfe9ef', glow: 0.25, lit: 0.0, wShallow: '#7fd8c6', wDeep: '#2f9bab', wSky: '#bfe8ef', rim: '#ffffff', cloud: '#ffffff' },
+  2: { water: 4.0, sun: [-0.8, 0.42, 0.5], sunC: '#ffd79e', sunI: 2.6, sky: ['#5aa6dc', '#a9d8e8', '#ffe3b8'], hemi: ['#a39ad8', '#d8a070', 1.2], fog: '#f6dcc2', glow: 0.5, lit: 0.04, wShallow: '#8bd6c0', wDeep: '#3d98a0', wSky: '#f3dcc0', rim: '#ffe6b8', cloud: '#fff6ea' },
+  3: { water: 8.5, sun: [-0.4, 0.5, -0.2], sunC: '#c9d6c0', sunI: 1.1, sky: ['#4c5d6a', '#7f9590', '#b9c5ad'], hemi: ['#8597a6', '#7c7a62', 1.55], fog: '#a9b7a4', glow: 0.1, lit: 0.2, wShallow: '#7f9a7c', wDeep: '#4b6560', wSky: '#a9b7a4', rim: '#d8e2cf', cloud: '#c6cdc4' },
+  4: { water: 12.0, sun: [0.5, 0.35, -0.6], sunC: '#b8c7ff', sunI: 0.9, sky: ['#121238', '#3b2a6e', '#8a4f8f'], hemi: ['#3d3f8f', '#3a2a55', 1.05], fog: '#3b2f63', glow: 0.0, lit: 0.6, wShallow: '#2c4f7a', wDeep: '#15264a', wSky: '#5a3f7e', rim: '#ff7fd0', cloud: '#5b4c8f', stars: 1 },
+  5: { water: WL, sun: [0.9, 0.08, -0.35], sunC: '#ffd8c2', sunI: 1.9, sky: ['#8fb5d6', '#f6c7cf', '#ffe8d6'], hemi: ['#a8b8e0', '#e8b8b0', 1.3], fog: '#f2d9da', glow: 0.7, lit: 0.05, wShallow: '#a8e0d6', wDeep: '#5fb0b8', wSky: '#f8d8dc', rim: '#ffe1d0', cloud: '#fff0ee' },
+};
+const ch = CH[chapter] ?? CH.key;
+G.uWaterline.value = WL;
+G.uFogColor.value.set(ch.fog);
+G.uRimColor.value.set(ch.rim);
+G.uFogNear.value = 70; G.uFogFar.value = 650; G.uFogMax.value = 0.85;
+
+await fontsReady([['40px "ZCOOL QingKe HuangYou"', '鹭溪照相馆理发小卖部录像厅粮油店修车新华书店冷饮卡拉OK邮电所米粉五金戏台中学156.5'], ['40px "Ma Shan Zheng"', '拆水位线'], ['40px "Long Cang"', '还有四十天'], ['40px "ZCOOL KuaiLe"', '第一章']]);
+
+const portrait = view === 'portrait';
+const W = innerWidth, Hh = innerHeight;
+const renderer = makeRenderer({ w: W, h: Hh });
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(portrait ? 40 : 36, W / Hh, 0.3, 4000);
+
+// 天空 / 灯光 / 水
+const sunDir = new THREE.Vector3(...ch.sun).normalize();
+const skyMesh = sky({ top: ch.sky[0], mid: ch.sky[1], horizon: ch.sky[2], sunDir, sunColor: ch.sunC, glow: ch.glow, stars: ch.stars ?? 0, h1: ch.h1 ?? [0.0, 0.12], h2: ch.h2 ?? [0.08, 0.36] });
+scene.add(skyMesh);
+const L = lights(scene, { sunDir, sunColor: ch.sunC, sunI: ch.sunI, skyCol: ch.hemi[0], groundCol: ch.hemi[1], hemiI: ch.hemi[2], shadowBox: 150, target: new THREE.Vector3(10, 10, -40) });
+const wat = water({ shallow: ch.wShallow, deep: ch.wDeep, skyCol: ch.wSky, glint: chapter === '4' ? '#ffb8e8' : '#fff3dc', y: ch.water, streak: chapter === '3' ? 0.5 : 1 });
+scene.add(wat);
+G.uSurfaceY.value = ch.water;
+
+// 视点：先算好人物位置并平整观景台，再生成地形
+let camPos, camLook, spot;
+const fwd = new THREE.Vector3(), right = new THREE.Vector3();
+if (!portrait) {
+  spot = new THREE.Vector3(-34, 0, 92);
+  fwd.set(34 - spot.x, 0, -50 - spot.z).normalize(); right.set(-fwd.z, 0, fwd.x);
+  spot.y = H(spot.x, spot.z);
+  camPos = spot.clone().addScaledVector(fwd, -14).addScaledVector(right, -3.4);
+  const mid = spot.clone().lerp(camPos, 0.5);
+  FLATS.push({ x: spot.x, z: spot.z, r: 9, y: spot.y }, { x: camPos.x, z: camPos.z, r: 10, y: spot.y }, { x: mid.x, z: mid.z, r: 10, y: spot.y });
+  camPos.y = spot.y + 4.6;
+  camLook = camPos.clone().add(new THREE.Vector3(fwd.x, Math.tan(-2.6 * Math.PI / 180), fwd.z).multiplyScalar(100));
+}
+const corridor = spot ? (x, z, north) => { if (north) return false; const vx = x - spot.x, vz = z - spot.z; const f = vx * fwd.x + vz * fwd.z, r = vx * right.x + vz * right.z; return f > -2 && Math.abs(r + 3) < f * 0.26 + 5; } : null;
+const town = buildTown(scene, { lit: ch.lit, corridor, maxX: portrait ? 120 : 72, noTree: spot ? [{ x: spot.x, z: spot.z, r: 18 }, { x: camPos.x, z: camPos.z, r: 14 }] : [] });
+const polePts = [];
+for (let x = -120; x <= 70; x += 26) { const p = town.rowPoint(x, 21.5, true); if (p) polePts.push([p.x, p.z]); }
+poles(scene, polePts, { h: 8, sag: 0.8 });
+const polePts2 = [];
+for (let x = -110; x <= 60; x += 28) { const p = town.rowPoint(x, 53.5, true); if (p) polePts2.push([p.x, p.z]); }
+poles(scene, polePts2, { h: 8, sag: 0.8 });
+
+clouds(scene, [[-600, 150, -1100, 70], [-250, 190, -1300, 90], [300, 160, -1150, 66], [620, 220, -1300, 95], [60, 270, -1500, 100], [-900, 240, -1200, 80]], { color: ch.cloud, fog: 0.12 });
+
+const fg = new THREE.Group(); scene.add(fg);
+if (!portrait) {
+  if (chapter !== '4') { const e = (f, r, y, s, a) => { const p = spot.clone().addScaledVector(fwd, f).addScaledVector(right, r); return [p.x, spot.y + y, p.z, s, a]; }; egrets(scene, [e(30, 4, -3, 1.0, 1.9), e(36, 9, -1.5, 0.9, 2.0), e(42, 1, -6, 0.9, 1.7), e(50, 14, -4, 0.8, 1.8), e(26, -6, -2, 0.8, 2.1)]); }
+  // 观景台：水泥地面 + 白色护栏
+  const ang = Math.atan2(fwd.x, fwd.z);
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(26, 0.5, 16), toon('#cfc4b6', { paint: 1.6, waterline: false }));
+  pad.position.copy(spot).addScaledVector(fwd, -6.5).addScaledVector(right, -4); pad.position.y -= 0.24; pad.rotation.y = ang; pad.receiveShadow = true; fg.add(pad);
+  const railC = spot.clone().addScaledVector(fwd, 1.5);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(26, 0.14, 0.12), toon('#f6ebd9', { waterline: false }));
+  rail.position.copy(railC).addScaledVector(right, -4); rail.position.y += 0.95; rail.rotation.y = ang; rail.castShadow = true; fg.add(rail); outline(rail, 0.02);
+  const rail2 = rail.clone(); rail2.position.y -= 0.45; fg.add(rail2);
+  for (let i = -8; i <= 4; i++) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.05, 0.14), toon(i % 4 === 0 ? '#7fd1c1' : '#f6ebd9', { waterline: false }));
+    post.position.copy(railC).addScaledVector(right, i * 2.0 - 3); post.position.y += 0.5; post.rotation.y = ang; post.castShadow = true; fg.add(post); outline(post, 0.02);
+  }
+  // 小满 + 单车
+  const kid = makeKid({ shirt: '#f4a259', bottom: '#3d5a80', hair: '#2b2233', extras: ['headphones', 'walkman'], armR: [0.2, 0.2], armL: [-0.5, 0.1] });
+  kid.position.copy(spot).addScaledVector(fwd, 0.6); kid.rotation.y = ang + Math.PI + Math.PI + 0.18; fg.add(kid);
+  const bike = makeBike('#7fd1c1');
+  bike.position.copy(spot).addScaledVector(right, 1.4).addScaledVector(fwd, 0.4); bike.position.y += 0.02;
+  bike.rotation.set(0, ang + 0.15, 0.13); fg.add(bike);
+  // 近景电线杆，电线横切天空
+  const pg = new THREE.Group(); scene.add(pg);
+  const pA = spot.clone().addScaledVector(right, 5.5).addScaledVector(fwd, -1.5);
+  const far1 = town.rowPoint(-60, 26, false) ?? { x: -70, z: 40 };
+  poles(pg, [[pA.x, pA.z, spot.y], [far1.x, far1.z]], { h: 11.5, sag: 2.2, thick: 0.04 });
+} else {
+  // 竖屏：从河面望向层叠的山城；小满站在底楼已被淹的屋顶上（游戏内视角）
+  const hs = town.houses.filter((h) => h.row === 0 && h.kind === 'tile' && h.floors === 2 && h.x > -70 && h.x < 20);
+  const hsel = hs.sort((a, b) => Math.abs(a.x + 22) - Math.abs(b.x + 22))[0];
+  const f = new THREE.Vector3(Math.sin(hsel.ang), 0, Math.cos(hsel.ang)), rr = new THREE.Vector3(f.z, 0, -f.x);
+  const roof = new THREE.Vector3(hsel.x, hsel.floorY + hsel.hgt + 0.25, hsel.z).addScaledVector(f, hsel.dpt / 2 - 1.0).addScaledVector(rr, hsel.w * 0.18);
+  camPos = roof.clone().addScaledVector(f, 24).addScaledVector(rr, -3).add(new THREE.Vector3(0, 1.2, 0));
+  camLook = roof.clone().addScaledVector(f, -8).add(new THREE.Vector3(0, -0.6, 0));
+  const kid = makeKid({ shirt: '#f4a259', bottom: '#3d5a80', extras: ['headphones', 'walkman'], armR: [-1.25, 0.3], armL: [0, 0.12] });
+  kid.position.copy(roof); kid.rotation.y = hsel.ang + Math.PI * 0.62; fg.add(kid);
+  const t0 = roof.clone().addScaledVector(rr, -hsel.w * 0.5 - 3.5).addScaledVector(f, -3); t0.y = H(t0.x, t0.z);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 12, 8), toon('#7a5a48', { waterline: false })); trunk.position.set(t0.x, t0.y + 6, t0.z); trunk.castShadow = true; fg.add(trunk); outline(trunk, 0.02);
+  for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(2.6, 1), toon(['#7fae63', '#6aa35e', '#93be6a'][i % 3], { waterline: false })); b.position.set(t0.x + Math.cos(i * 2.1) * 2.6, t0.y + 12 + (i % 3) * 1.2, t0.z + Math.sin(i * 2.1) * 2.6); b.scale.set(1, 0.8, 1); b.castShadow = true; fg.add(b); outline(b, 0.025); }
+  window.__roof = roof; window.__tree = t0;
+}
+camera.position.copy(camPos); camera.lookAt(camLook);
+
+// 图层拆解：flat=只有固有色，toon=加色阶光影，line=加描边，post=加后处理，full=加拼贴 UI
+const post = makePost(renderer, scene, camera, {
+  bloom: chapter === '4' ? 0.6 : 0.3, bloomThreshold: chapter === '4' ? 0.55 : 0.9,
+  grade: chapter === 'key' ? { uSat: 1.16, uLift: [0.015, 0.0, 0.03], uVignette: 0.22, uSplit: 0.14 } : chapter === '4' ? { uSat: 1.12, uShadowTint: [0.4, 0.3, 0.62], uSplit: 0.25, uHalftone: 0.6 } : chapter === '3' ? { uSat: 0.85, uShadowTint: [0.42, 0.45, 0.5], uGrain: 0.08 } : {},
+});
+if (layer === 'flat' || layer === 'toon' || layer === 'line') {
+  post.gradePass.uniforms.uPost.value = 0;
+  if (post.bloomPass) post.bloomPass.enabled = false;
+  if (layer !== 'line') scene.traverse((o) => { if (o.userData.isOutline) o.visible = false; });
+  if (layer === 'flat') {
+    G.uPaint.value = 0; G.uRim.value = 0; G.uWaterlineOn.value = 0;
+    L.sun.intensity = 0; L.hemi.intensity = 3.14; L.hemi.groundColor.set('#ffffff'); L.hemi.color.set('#ffffff');
+  }
+}
+if (params.get('below') === '1') G.uBelowTint.value = 1;
+if (ui !== '0' && layer === 'full') overlayFor(view === 'portrait' ? 'portrait' : 'key-' + chapter, document.getElementById('overlay'));
+
+done(() => { G.uTime.value = 3.7; post.gradePass.uniforms.uTime.value = 0.37; post.composer.render(); }, 3);
+</script>
+</body>
+</html>

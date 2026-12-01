@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>水位线 · 角色</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+KuaiLe&family=Long+Cang&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./lib/collage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="overlay"></div>
+<script type="module">
+import { THREE, G, params, makeRenderer, makePost, lights, fontsReady, done, toon, outline, textTexture } from './lib/style.js';
+import { makeKid, makeBike } from './lib/characters.js';
+import { el, tape } from './lib/overlays.js';
+
+// 角色阵容：站在老屋门框的身高线前（家里给孩子量身高的那种铅笔刻度）
+G.uWaterlineOn.value = 0; G.uFogMax.value = 0; G.uRimColor.value.set('#ffe1b8'); G.uRim.value = 0.45; G.uWobble.value = 0.15;
+await fontsReady([['40px "Long Cang"', '小满阿鲸豆豆外婆阿桃岁'], ['40px "Special Elite"', '0123456789']]);
+
+const W = innerWidth, Hh = innerHeight;
+const renderer = makeRenderer({ w: W, h: Hh });
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#f3e4cc');
+const camera = new THREE.PerspectiveCamera(16, W / Hh, 0.5, 200);
+lights(scene, { sunDir: new THREE.Vector3(-0.55, 0.65, 0.75), sunColor: '#ffe0b8', sunI: 2.5, skyCol: '#a99be0', groundCol: '#e0b090', hemiI: 1.45, shadowBox: 6, shadowRes: 2048, target: new THREE.Vector3(0, 1, 0) });
+
+// 墙 + 身高刻度
+const wallTex = textTexture((g, w, h) => {
+  g.fillStyle = '#f6ead6'; g.fillRect(0, 0, w, h);
+  const WH = 4.0;
+  g.fillStyle = '#86b8a0'; g.fillRect(0, h * (1 - 0.9 / WH), w, h * 0.9 / WH);
+  g.fillStyle = '#6f9e88'; g.fillRect(0, h * (1 - 0.9 / WH) - 6, w, 8);
+  g.strokeStyle = 'rgba(43,34,51,.55)'; g.fillStyle = 'rgba(43,34,51,.6)'; g.font = '30px "Special Elite"'; g.lineWidth = 3;
+  const mx = w * 0.035;
+  for (let cm = 0; cm <= 200; cm += 10) { const y = h * (1 - cm / 100 / WH); g.beginPath(); g.moveTo(mx, y); g.lineTo(mx + (cm % 50 === 0 ? 70 : 36), y); g.stroke(); if (cm % 50 === 0) g.fillText(String(cm), mx + 80, y + 10); }
+  g.font = '44px "Long Cang"'; g.fillStyle = '#c8322b';
+  const marks = [[1.0, '小满 8岁', 0], [1.3, '小满 12岁', 0], [1.6, '小满 16岁', 0]];
+  marks.forEach(([m, t, col]) => { const y = h * (1 - m / WH); const x0 = mx + 150 + col * 300; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + 90, y); g.stroke(); g.fillText(t, x0 + 100, y + 14); });
+  for (let i = 0; i < 2400; i++) { g.fillStyle = `rgba(80,60,40,${Math.random() * 0.06})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+}, 2048, 1600);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 4.0 * 2.0), toon('#ffffff', { map: wallTex, paint: 0.4, waterline: false }));
+wall.geometry.translate(0, 4.0, 0); wall.scale.set(1, 0.5, 1); wall.position.set(0, 0, -1.2); wall.receiveShadow = true; scene.add(wall);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 40), toon('#d8c6ab', { paint: 0.6, waterline: false })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const cast = [
+  { key: 'xiaoman', x: -1.55, kid: { shirt: '#f4a259', bottom: '#3d5a80', hair: '#2b2233', extras: ['headphones', 'walkman'], armR: [0.0, 0.12], armL: [0, 0.12] }, name: '林小满', age: '16', color: ['#f4a259', '#3d5a80', '#ffd34d'], line: '话少，耳朵灵。用一台二手随身听，<br>把整个镇子录下来。' },
+  { key: 'jing', x: -0.3, kid: { height: 1.82, hair: '#f2e6c8', hairTip: '#7fd1c1', hairStyle: 'spiky', shirt: '#2b2233', sleeve: '#2b2233', bottom: '#1e1a33', bottomStyle: 'pants', shoes: '#e2332a', extras: ['guitar'], armL: [0, 0.18], armR: [0.25, 0.2] }, name: '阿鲸', age: '17', color: ['#2b2233', '#f2e6c8', '#7fd1c1'], line: '“鲸落”乐队贝斯手，<br>一直嚷着要离开，真要走了又最舍不得。' },
+  { key: 'tao', x: 0.95, kid: { height: 1.62, hair: '#2b2233', hairStyle: 'bun', shirt: '#f28ca3', bottom: '#2e8c8f', bottomStyle: 'skirt', armR: [0, 0.15], armL: [-0.3, 0.25] }, name: '阿桃', age: '17', color: ['#f28ca3', '#2e8c8f', '#2b2233'], line: '主唱。米粉店老板的女儿，<br>嗓门能盖过整条街的喇叭。' },
+  { key: 'dou', x: 2.1, kid: { height: 1.12, shirt: '#b6e36b', bottom: '#ffd34d', hair: '#2b2233', hairStyle: 'cap', extras: ['buckethat', 'watergun'], hat: '#ffd34d', armR: [-0.9, 0.1], armL: [0, 0.2] }, name: '豆豆', age: '8', color: ['#b6e36b', '#ffd34d', '#7fd1c1'], line: '弟弟。坚信镇子淹了以后<br>会变成亚特兰蒂斯。' },
+  { key: 'nana', x: 3.2, kid: { height: 1.5, hair: '#c9c4c8', hairStyle: 'bun', shirt: '#9c3b3f', sleeve: '#9c3b3f', armColor: '#9c3b3f', bottom: '#5b5568', bottomStyle: 'pants', shoes: '#2b2233', skin: '#e8b896', long: true, extras: ['glasses', 'camera', 'fan'], armR: [-0.5, 0.15], armL: [0, 0.1], lean: 0.08 }, name: '外婆', age: '72', color: ['#9c3b3f', '#c9c4c8', '#5b5568'], line: '照相馆的主人。拍了镇上<br>四十年的人，不肯搬。' },
+];
+for (const c of cast) {
+  const k = makeKid(c.kid); k.position.set(c.x, 0, 0); k.rotation.y = -0.22; scene.add(k);
+}
+const bike = makeBike('#7fd1c1'); bike.position.set(-2.75, 0, -0.35); bike.rotation.y = Math.PI / 2 - 0.5; scene.add(bike);
+
+camera.position.set(0.25, 1.25, 15.5);
+camera.lookAt(0.25, 0.62, 0);
+const post = makePost(renderer, scene, camera, { bloom: 0, grade: { uVignette: 0.25, uSplit: 0.12, uSat: 1.05 } });
+
+// 名牌：投影到屏幕坐标
+const o = document.getElementById('overlay');
+el(o, 'abs', { left: '3vw', top: '4.5vh', fontFamily: '"Ma Shan Zheng"', fontSize: '3.6vw', color: '#2b2233' }, '角色 · 造型语言');
+el(o, 'hand ink', { left: '3.2vw', top: '13vh', fontSize: '1.6vw', color: '#5b4f8f' }, '大头、短四肢、纯色块面；靠剪影和三色识别人物。');
+tape(o, '20vw', '3.5vh', 8, 'pink', '6vw');
+for (const c of cast) {
+  const v = new THREE.Vector3(c.x, 0, 0).project(camera);
+  const x = (v.x * 0.5 + 0.5) * 100, y = (-v.y * 0.5 + 0.5) * 100;
+  const card = el(o, 'jcard', { left: `${x}vw`, top: `${y + 5}vh`, width: '14.6vw', transform: `translateX(-50%) rotate(${(Math.random() - 0.5) * 3}deg)`, padding: '.6vw .8vw' },
+    `<div style="display:flex;align-items:center;gap:.6vw;white-space:nowrap"><span style="font-family:'Ma Shan Zheng';font-size:1.9vw">${c.name}</span><span style="font-family:'Special Elite';font-size:1vw;color:#5b4f8f">${c.age} 岁</span>
+     <span style="margin-left:auto;display:flex;gap:.25vw">${c.color.map((cc) => `<i style="display:inline-block;width:1vw;height:1vw;border-radius:50%;background:${cc};box-shadow:0 0 0 .12vw #2b2233"></i>`).join('')}</span></div>
+     <div style="font-size:.9vw;line-height:1.45;margin-top:.3vw;color:#3b3346">${c.line}</div>`);
+}
+done(() => post.composer.render(), 3);
+</script>
+</body>
+</html>
