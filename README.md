@@ -65,3 +65,12 @@ git push
 - 文件：`public/yiyue.html`，单个 HTML，可直接用浏览器打开（需联网从 CDN 加载 three.js 和字体）。
 - `npm run dev` 后访问 `/yiyue.html`；`npm run deploy` 后线上地址为 `https://rahkah.github.io/minigame/yiyue.html`。
 - 调色板、后处理（量化 / 抖动 / 套色错位 / 颗粒 / 降分辨率）、定格帧率、手感参数都在文件顶部的 `CONFIG` 里。游戏中按 `O` 可临时开关后处理做对比。
+
+## 《安居》（单文件 three.js 末日生存）
+
+- 文件：`public/anju.html`，单个 HTML，可直接用浏览器打开（需联网从 CDN 加载 three.js 和字体；three.js 依次尝试 jsDelivr → unpkg → cdnjs）。
+- `npm run dev` 后访问 `/anju.html`；`npm run deploy` 后线上地址为 `https://rahkah.github.io/minigame/anju.html`。
+- 玩法：俯视角末日生存。白天搜刮（翻冰箱 / 汽车 / 衣柜，用卷起来的本刊敲树和沙发得破烂），在蓝色「规划红线」里用纸箱墙、门、积木陷阱、台灯、假人、床、地毯、盆栽盖庇护所；晚上邻居们（丧尸）沿最省事的路来啃墙。活过七夜通关。
+- 画面：场景先渲染到离屏，再经过「复印机」后期——拆成 黑 / 警示红 / 复写纸蓝 三个色版，各自加网点、套色错位、碳粉噪点、硒鼓划痕和复印机黑边；线条按 8 fps 抖动。
+- 墨色、网点大小、脏度、昼夜长度、手感参数都在文件顶部的 `CONFIG` 里。游戏中按 `O`（或点「印」）可临时关掉后期做对比。
+- 操作：键盘 WASD 走、鼠标左键 / J 挥杂志、E 翻找 / 对话 / 睡觉、B 建造（数字键选）、F 吃、P 暂停；触屏为拖动走路 + 右下按钮。
