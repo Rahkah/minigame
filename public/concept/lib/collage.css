@@ -1,33 +1,33 @@
-/* 《水位线》拼贴 UI：撕纸、胶带、手写字、贴纸、磁带标签
-   规则：UI 永远像是“贴在画面上的东西”，有厚度、有阴影、有一点歪。 */
+/* WATERLINE collage UI: torn paper, tape, handwriting, stickers, cassette labels.
+   Rule: UI always looks stuck onto the frame — it has thickness, a shadow, and a slight tilt. */
 html,body{margin:0;padding:0;overflow:hidden;background:#1d1828}
 canvas{display:block}
-#overlay{position:fixed;inset:0;pointer-events:none;z-index:2;font-family:"ZCOOL KuaiLe","WenQuanYi Zen Hei",sans-serif;color:#2b2233}
+#overlay{position:fixed;inset:0;pointer-events:none;z-index:2;font-family:"Patrick Hand",sans-serif;color:#2b2233}
 #overlay *{box-sizing:border-box}
 .abs{position:absolute}
-/* 纸片：底色 + 纸纹，边缘由 JS 生成撕裂 clip-path */
+/* paper scrap: colour + grain; torn edge clip-path generated in JS */
 .paper{position:absolute;filter:drop-shadow(0.25vw 0.35vw 0 rgba(43,34,51,.35));}
 .paper>.in{position:relative;width:100%;height:100%;display:grid;place-items:center;background-color:#f6ebd9;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .17 0 0 0 0 .13 0 0 0 0 .2 0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");}
 .wrap{position:absolute}
-/* 胶带 */
+/* tape */
 .tape{position:absolute;height:1.6vw;width:7vw;background:rgba(255,236,170,.72);mix-blend-mode:multiply;clip-path:polygon(0 8%,4% 0,8% 10%,12% 0,100% 0,96% 12%,100% 25%,97% 40%,100% 55%,96% 70%,100% 85%,97% 100%,0 100%,3% 85%,0 70%,4% 55%,0 40%,3% 25%);}
 .tape.blue{background:rgba(150,215,230,.75)}
 .tape.pink{background:rgba(250,170,190,.75)}
-/* 标签打印机带（凸字红胶带） */
+/* label-maker tape (embossed) */
 .dymo{position:absolute;background:#c8322b;color:#fff;font-family:"Special Elite","Courier New",monospace;letter-spacing:.35em;padding:.35vw 1vw .3vw 1.2vw;font-size:1.35vw;text-shadow:0 .08vw 0 rgba(0,0,0,.35),0 -.05vw 0 rgba(255,255,255,.5);box-shadow:0 .25vw 0 rgba(43,34,51,.35);border-radius:.15vw;white-space:nowrap}
 .dymo.teal{background:#2e8c8f}.dymo.ink{background:#2b2233}
-/* 手写 */
-.hand{position:absolute;font-family:"Long Cang","Ma Shan Zheng",cursive;color:#fff8ec;text-shadow:.12vw .12vw 0 rgba(43,34,51,.55);line-height:1.15;white-space:nowrap}
+/* handwriting */
+.hand{position:absolute;font-family:"Caveat",cursive;font-weight:700;color:#fff8ec;text-shadow:.12vw .12vw 0 rgba(43,34,51,.55);line-height:1.15;white-space:nowrap}
 .hand.ink{color:#2b2233;text-shadow:none}
 .hand.red{color:#e2332a;text-shadow:none}
-/* 印章 */
-.stamp{position:absolute;color:#e2332a;border:.28vw solid #e2332a;border-radius:.4vw;padding:.2vw .7vw;font-family:"ZCOOL QingKe HuangYou",sans-serif;opacity:.88;mix-blend-mode:multiply;-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2'/><feComponentTransfer><feFuncA type='discrete' tableValues='1 1 1 0 1 1'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");white-space:nowrap}
-/* 磁带 J 卡 */
-.jcard{position:absolute;background:#fffaf0;border-radius:.3vw;box-shadow:.25vw .35vw 0 rgba(43,34,51,.35);padding:.6vw .9vw;font-family:"ZCOOL KuaiLe",sans-serif;color:#2b2233}
+/* stamp */
+.stamp{position:absolute;color:#e2332a;border:.28vw solid #e2332a;border-radius:.4vw;padding:.2vw .7vw;font-family:"Bungee",sans-serif;opacity:.88;mix-blend-mode:multiply;-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2'/><feComponentTransfer><feFuncA type='discrete' tableValues='1 1 1 0 1 1'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");white-space:nowrap}
+/* cassette J-card */
+.jcard{position:absolute;background:#fffaf0;border-radius:.3vw;box-shadow:.25vw .35vw 0 rgba(43,34,51,.35);padding:.6vw .9vw;font-family:"Patrick Hand",sans-serif;color:#2b2233}
 .jcard .side{display:inline-block;background:#e2332a;color:#fff;font-family:"Special Elite",monospace;padding:.1vw .5vw;margin-right:.6vw;border-radius:.2vw}
 .jcard .lines{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 1.55vw,rgba(63,141,155,.45) 1.55vw,rgba(63,141,155,.45) 1.65vw)}
-/* 贴纸 */
-.sticker{position:absolute;border-radius:50%;display:grid;place-items:center;font-family:"ZCOOL KuaiLe",sans-serif;text-align:center;box-shadow:0 0 0 .3vw #fff,.25vw .35vw 0 .3vw rgba(43,34,51,.3)}
-/* 涂鸦箭头 */
+/* sticker */
+.sticker{position:absolute;border-radius:50%;display:grid;place-items:center;font-family:"Patrick Hand",sans-serif;text-align:center;box-shadow:0 0 0 .3vw #fff,.25vw .35vw 0 .3vw rgba(43,34,51,.3)}
+/* doodle arrows */
 svg.doodle{position:absolute;overflow:visible}
 svg.doodle path{fill:none;stroke-linecap:round;stroke-linejoin:round}

@@ -1,9 +1,9 @@
-// 鹭溪镇：程序化生成的山城（地形 / 河道 / 分层房屋 / 大坝 / 树 / 电线）
+// Heron Bend: a procedurally generated hill town (terrain / river / stepped rows of houses / dam / trees / power lines)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAL, C, G, rng, toon, flat, outline, textTexture, sprayText } from './style.js';
 
-// ---------- 2D 噪声 ----------
+// ---------- 2D noise ----------
 function hash2(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
 function vnoise2(x, y) {
   const ix = Math.floor(x), iy = Math.floor(y); let fx = x - ix, fy = y - iy;
@@ -15,7 +15,7 @@ export function fbm2(x, y, o = 4) { let a = 0.5, s = 0; for (let i = 0; i < o; i
 function ridged(x, y) { let a = 0.55, s = 0; for (let i = 0; i < 5; i++) { const n = 1 - Math.abs(vnoise2(x, y) * 2 - 1); s += a * n * n; x = x * 2.1 + 3.1; y = y * 2.1 + 7.7; a *= 0.48; } return s; }
 const sstep = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
-// ---------- 河道 ----------
+// ---------- River ----------
 export const RIVER = [[-460, 14], [-220, 9], [-100, 3], [0, 0], [52, -6], [98, -16], [130, -40], [144, -90], [150, -170], [156, -460]];
 export const RIVER_HW = 12;
 export function riverInfo(x, z) {
@@ -31,7 +31,7 @@ export function riverInfo(x, z) {
   return { d: best, north: cross < 0, tx, tz };
 }
 export const SLOPE_N = 0.38, SLOPE_S = 0.24;
-export const FLATS = []; // [{x,z,r,y}] 平整地块（观景台、路）
+export const FLATS = []; // [{x,z,r,y}] flattened pads (lookout, roads)
 export const MOUNT = { amp: 52, d0: 110, d1: 330 };
 export function H(x, z) {
   let h0 = H0(x, z);
@@ -53,7 +53,7 @@ function H0(x, z) {
 }
 export const rowHeight = (d, north = true) => (d - RIVER_HW) * (north ? SLOPE_N : SLOPE_S);
 
-// ---------- 合批：所有静态几何按顶点色合并，降 draw call ----------
+// ---------- Batching: merge all static geometry with vertex colours to cut draw calls ----------
 export class Batch {
   constructor() { this.geos = []; }
   add(geo, matrix, color) {
@@ -79,19 +79,19 @@ export function mat(x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) {
   return M4.clone().compose(P, Q, S);
 }
 const BOX = new THREE.BoxGeometry(1, 1, 1);
-const BOX0 = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0); // 底面在 y=0
+const BOX0 = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0); // base at y=0
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 12).translate(0, 0.5, 0);
 const CYL6 = new THREE.CylinderGeometry(0.5, 0.5, 1, 6).translate(0, 0.5, 0);
 const ICO1 = new THREE.IcosahedronGeometry(1, 1);
 const ICO0 = new THREE.IcosahedronGeometry(1, 0);
-function prism() { // 坡屋顶：三角柱，底宽1 高1 长1，底面 y=0
+function prism() { // gable roof: triangular prism, 1x1x1, base at y=0
   const s = new THREE.Shape(); s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0, 1); s.lineTo(-0.5, 0);
   const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); g.translate(0, 0, -0.5); return g;
 }
 const PRISM = prism();
-const HIP = new THREE.ConeGeometry(0.7071, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0); // 四坡顶
+const HIP = new THREE.ConeGeometry(0.7071, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0); // hip roof
 
-// ---------- 颜色 ----------
+// ---------- Colours ----------
 const WALLS = ['#f3efe6', '#eef0ea', '#f6e3cf', '#f5bcb4', '#a9dccd', '#b4d2ef', '#ffe08a', '#efd2b3', '#f1ece4', '#d2c1ec', '#9fd3c7', '#f7c99a'];
 const OLD_WALLS = ['#efe6d6', '#e9dfcc', '#d9cdb8', '#c9b49a'];
 const ROOF_TILE = ['#5d6577', '#6b6f80', '#4f586b', '#7a6f73'];
@@ -99,14 +99,15 @@ const ROOF_RED = ['#b55d4c', '#c46f55', '#a6564a'];
 const GLASS = ['#4f86a8', '#5a9bb5', '#41708f', '#6aa9b8'];
 const LEAF = ['#7fae63', '#6aa35e', '#93be6a', '#5f9a62', '#a3c76f', '#57906a'];
 
-// 让材质用顶点色
+// toon material driven by vertex colours
 export function vcToon(opts = {}) { return toon('#ffffff', { vertexColors: true, ...opts }); }
 
-// ---------- 招牌 / 红漆 贴图 ----------
+// ---------- Sign / paint-mark textures ----------
 const SIGNS = [
-  ['鹭溪照相馆', '#c8322b', '#ffe9a8'], ['理发', '#2f6db0', '#ffffff'], ['小卖部', '#c8322b', '#ffffff'], ['录像厅', '#2b2233', '#ffd34d'],
-  ['粮油店', '#2f8f6b', '#ffffff'], ['修车', '#e5a031', '#2b2233'], ['新华书店', '#c8322b', '#ffffff'], ['冷饮', '#3fa7c6', '#ffffff'],
-  ['卡拉OK', '#8e3fb0', '#ffe14d'], ['邮电所', '#2f7d4a', '#ffffff'], ['米粉', '#c8322b', '#fff1c4'], ['五金', '#3b4f9a', '#ffffff'],
+  ['PHOTO STUDIO', '#6b3a5e', '#ffe9a8'], ['BARBER', '#2f6db0', '#ffffff'], ['GROCERY', '#2f8f6b', '#ffffff'], ['VIDEO', '#2b2233', '#ffd34d'],
+  ['BAKERY', '#f28ca3', '#2b2233'], ['BIKES', '#e5a031', '#2b2233'], ['BOOKS', '#3b4f9a', '#ffffff'], ['SODA', '#3fa7c6', '#ffffff'],
+  ['KARAOKE', '#8e3fb0', '#ffe14d'], ['POST', '#2f7d4a', '#ffffff'], ['NOODLES', '#2b2233', '#fff1c4'], ['RECORDS', '#ffd34d', '#2b2233'],
+  ['LAUNDRY', '#7fd1c1', '#2b2233'], ['CAFE', '#f4a259', '#2b2233'],
 ];
 const signTexCache = new Map();
 export function signTexture(text, bg, fg) {
@@ -115,47 +116,49 @@ export function signTexture(text, bg, fg) {
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     g.strokeStyle = fg; g.globalAlpha = 0.6; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.globalAlpha = 1;
     g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const size = Math.min(150, (w - 60) / text.length * 1.0);
-    g.font = `${size}px "ZCOOL QingKe HuangYou", "WenQuanYi Zen Hei", sans-serif`;
+    const size = Math.min(140, (w - 90) / (text.length * 0.78));
+    g.font = `${size}px "Bungee", "Archivo Black", sans-serif`;
     g.fillText(text, w / 2, h / 2 + 6);
-    // 旧化
+    // weathering
     for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
   }, 1024, 256);
   signTexCache.set(key, t); return t;
 }
-let chaiTex = null;
-export function chaiTexture() {
-  if (chaiTex) return chaiTex;
-  chaiTex = textTexture((g, w, h) => {
+// condemned mark: a spray-painted X in a circle with the flood date
+let condemnTex = null;
+export function condemnTexture() {
+  if (condemnTex) return condemnTex;
+  condemnTex = textTexture((g, w, h) => {
     g.clearRect(0, 0, w, h);
-    g.strokeStyle = '#d8281f'; g.lineWidth = 16; g.globalAlpha = 0.92;
-    g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.4, h * 0.4, 0.1, 0.2, Math.PI * 2.05); g.stroke();
-    sprayText(g, '拆', w / 2, h / 2 + 8, 150, '#d8281f', '"Ma Shan Zheng", "WenQuanYi Zen Hei"', 7);
+    g.strokeStyle = '#d8281f'; g.lineCap = 'round'; g.globalAlpha = 0.92;
+    g.lineWidth = 15; g.beginPath(); g.ellipse(w / 2, h * 0.44, w * 0.38, h * 0.36, 0.1, 0.2, Math.PI * 2.05); g.stroke();
+    g.lineWidth = 19; g.beginPath(); g.moveTo(w * 0.3, h * 0.22); g.lineTo(w * 0.7, h * 0.66); g.moveTo(w * 0.7, h * 0.22); g.lineTo(w * 0.3, h * 0.66); g.stroke();
+    sprayText(g, '8·15', w / 2, h * 0.9, 40, '#d8281f', '"Permanent Marker", sans-serif', 7);
   }, 256, 256);
-  return chaiTex;
+  return condemnTex;
 }
 const levelTexCache = new Map();
 export function levelTexture(label = '156.5') {
   if (levelTexCache.has(label)) return levelTexCache.get(label);
   const t = textTexture((g, w, h) => {
     g.clearRect(0, 0, w, h);
-    sprayText(g, label, w * 0.45, h * 0.42, 120, '#d8281f', '"ZCOOL QingKe HuangYou", "WenQuanYi Zen Hei"', 11);
+    sprayText(g, label, w * 0.45, h * 0.46, 118, '#d8281f', '"Permanent Marker", sans-serif', 11);
     g.fillStyle = '#d8281f'; g.beginPath(); g.moveTo(w * 0.83, h * 0.25); g.lineTo(w * 0.97, h * 0.25); g.lineTo(w * 0.9, h * 0.62); g.fill();
   }, 512, 192);
   levelTexCache.set(label, t); return t;
 }
 
-// ---------- 房屋 ----------
-// 在局部坐标中建一栋房子（正面朝 +z），写进 batch
+// ---------- Houses ----------
+// build one house in local space (front faces +z) into the batches
 function addHouse(B, r, M, o) {
   const { w, dpt, floors, kind, wall, lit } = o;
   const fh = 3.0; const hgt = floors * fh;
   const put = (geo, x, y, z, sx, sy, sz, color, ry = 0, rx = 0) => B.solid.add(geo, M.clone().multiply(mat(x, y, z, ry, sx, sy, sz, rx)), color);
-  // 墙体
+  // walls
   put(BOX0, 0, 0, 0, w, hgt, dpt, wall);
-  // 每层腰线
+  // floor bands
   if (kind === 'tile') for (let f = 1; f < floors; f++) put(BOX0, 0, f * fh - 0.12, 0, w + 0.12, 0.22, dpt + 0.12, '#d9d2c4');
-  // 窗
+  // windows
   const nWin = Math.max(1, Math.floor(w / 2.6));
   for (let f = 0; f < floors; f++) {
     for (let i = 0; i < nWin; i++) {
@@ -167,25 +170,25 @@ function addHouse(B, r, M, o) {
       const col = isDoor ? r.pick(['#6b4a3a', '#3d5a80', '#8c3b2e']) : r.pick(GLASS);
       if (litOn) B.lit.add(BOX0, M.clone().multiply(mat(x, y, dpt / 2 + 0.03, 0, ww, wh, 0.06)), r.pick(['#ffd27a', '#ffc46b', '#ffe3a1']));
       else B.glass.add(BOX0, M.clone().multiply(mat(x, y, dpt / 2 + 0.03, 0, ww, wh, 0.06)), col);
-      // 窗套
+      // window sills
       if (!isDoor) put(BOX0, x, y - 0.12, dpt / 2 + 0.05, ww + 0.3, 0.12, 0.16, '#ffffff');
-      // 防盗网 / 空调外机
+      // shutters / AC units
       if (!isDoor && f > 0 && r() < 0.18) put(BOX0, x + ww * 0.5 + 0.55, y - 0.1, dpt / 2 + 0.35, 0.9, 0.6, 0.55, '#f2f2ee');
       if (!isDoor && f === 1 && r() < 0.25) put(BOX0, x, y - 0.05, dpt / 2 + 0.25, ww + 0.2, wh + 0.1, 0.06, '#5e8c7a');
     }
-    // 阳台
+    // balconies
     if (f > 0 && kind === 'tile' && r() < 0.45) {
       put(BOX0, 0, f * fh - 0.15, dpt / 2 + 0.6, w * 0.7, 0.2, 1.2, '#e8e2d6');
       put(BOX0, 0, f * fh + 0.05, dpt / 2 + 1.15, w * 0.7, 0.9, 0.12, r.pick(['#f6f2ea', '#9fc9c2', '#e8b4a8']));
     }
   }
-  // 屋顶
+  // roof
   if (kind === 'old') {
     put(PRISM, 0, hgt, 0, w + 1.0, 2.2, dpt + 1.2, r.pick(ROOF_TILE));
   } else if (kind === 'red') {
     put(PRISM, 0, hgt, 0, dpt + 1.0, 1.9, w + 0.9, r.pick(ROOF_RED), Math.PI / 2);
   } else {
-    // 平顶 + 女儿墙 + 水箱 + 晾衣
+    // flat roof + parapet + water tank + washing line
     put(BOX0, 0, hgt, 0, w + 0.2, 0.25, dpt + 0.2, '#d8d0c2');
     put(BOX0, 0, hgt, dpt / 2, w + 0.2, 0.9, 0.18, wall);
     put(BOX0, -w / 2, hgt, 0, 0.18, 0.9, dpt + 0.2, wall);
@@ -200,7 +203,7 @@ function addHouse(B, r, M, o) {
   return hgt;
 }
 
-// ---------- 建镇 ----------
+// ---------- Build the town ----------
 export function buildTown(scene, opts = {}) {
   const r = rng(opts.seed ?? 20020721);
   const root = new THREE.Group(); scene.add(root);
@@ -208,7 +211,7 @@ export function buildTown(scene, opts = {}) {
   const decals = []; // {tex, matrix, w, h}
   const houses = [];
 
-  // 地形
+  // terrain
   const tw = 1100, td = 900, segX = 300, segZ = 260;
   const tgeo = new THREE.PlaneGeometry(tw, td, segX, segZ).rotateX(-Math.PI / 2).translate(0, 0, -260);
   const pos = tgeo.attributes.position; const col = new Float32Array(pos.count * 3);
@@ -218,7 +221,7 @@ export function buildTown(scene, opts = {}) {
     const { d } = riverInfo(x, z);
     const n = fbm2(x * 0.03, z * 0.03), n2 = fbm2(x * 0.11 + 9, z * 0.11);
     tmp.copy(cG1).lerp(cG2, sstep(0.4, 0.6, n)).lerp(cG3, sstep(0.55, 0.75, n2) * 0.7);
-    // 梯田条纹
+    // terrace stripes
     const terr = (Math.floor(h / 1.6) % 2 === 0) ? 1 : 0;
     if (d > 20 && d < 140) tmp.lerp(cG3, terr * 0.18 * sstep(0.45, 0.6, fbm2(x * 0.01, z * 0.01)));
     tmp.lerp(cDirt, sstep(0.62, 0.72, fbm2(x * 0.02 + 4, z * 0.02)) * sstep(18, 30, d) * 0.85);
@@ -233,7 +236,7 @@ export function buildTown(scene, opts = {}) {
   terrain.receiveShadow = true; terrain.castShadow = true;
   root.add(terrain);
 
-  // 找到某行（距河 d）在给定 x 上的点（北岸或南岸）
+  // find the point on a row (distance d from the river) at a given x, north or south bank
   function rowPoint(x, d, north = true) {
     const z0 = riverZ(x);
     let lo = 0, hi = 260, dir = north ? -1 : 1;
@@ -245,7 +248,7 @@ export function buildTown(scene, opts = {}) {
     if (inf.north !== north) return null;
     return { x, z };
   }
-  function faceAngle(x, z) { // 面向河流（距离下降方向）
+  function faceAngle(x, z) { // face the river (down the distance gradient)
     const e = 0.5; const gx = riverInfo(x + e, z).d - riverInfo(x - e, z).d; const gz = riverInfo(x, z + e).d - riverInfo(x, z - e).d;
     return Math.atan2(-gx, -gz);
   }
@@ -262,16 +265,16 @@ export function buildTown(scene, opts = {}) {
       const p = rowPoint(x, d, true);
       x += w + r.range(0.6, 3.2);
       if (!p) continue;
-      if (r() < 0.08) { x += r.range(4, 10); continue; } // 留空地
+      if (r() < 0.08) { x += r.range(4, 10); continue; } // leave a gap
       if (!free(p.x, p.z, Math.max(w, dpt) * 0.5)) continue;
       const ang = faceAngle(p.x, p.z);
-      // 地基：取四角地形最高点作为地面
+      // foundation: floor sits at the highest corner
       const cs = [[-w / 2, -dpt / 2], [w / 2, -dpt / 2], [-w / 2, dpt / 2], [w / 2, dpt / 2]].map(([lx, lz]) => {
         const cx = p.x + lx * Math.cos(ang) + lz * Math.sin(ang), cz = p.z - lx * Math.sin(ang) + lz * Math.cos(ang); return H(cx, cz);
       });
       const floorY = Math.max(...cs) + 0.15, low = Math.min(...cs) - 1.2;
       const M = mat(p.x, floorY, p.z, ang);
-      // 石砌台基
+      // stone plinth
       B.stone.add(BOX0, M.clone().multiply(mat(0, low - floorY, 0, 0, w + 1.6, floorY - low, dpt + 1.6)), r.pick(['#b3a898', '#a69a8a', '#c0b5a3']));
       B.stone.add(BOX0, M.clone().multiply(mat(0, -0.05, 0, 0, w + 1.9, 0.2, dpt + 1.9)), '#cfc5b5');
       const kindRoll = r();
@@ -281,22 +284,22 @@ export function buildTown(scene, opts = {}) {
       const hgt = addHouse(B, r, M, { w, dpt, floors, kind, wall, lit });
       occupied.push({ x: p.x, z: p.z, r: Math.max(w, dpt) * 0.5 });
       houses.push({ x: p.x, z: p.z, ang, w, dpt, floorY, hgt, row: ri, M, kind, floors });
-      // 招牌
+      // shop sign
       if (ri <= 2 && r() < 0.5) {
         const [t, bg, fg] = r.pick(SIGNS);
         decals.push({ tex: signTexture(t, bg, fg), M: M.clone().multiply(mat(0, 3.0 - 0.55, dpt / 2 + 0.12, 0, Math.min(w * 0.85, 7), 1.4, 1)), board: true });
       }
-      // 红漆：拆 / 水位标高
+      // paint marks: condemned X / flood level
       if (floorY + hgt > G.uWaterline.value && floorY < G.uWaterline.value && r() < 0.55) {
         const yLocal = G.uWaterline.value - floorY + 0.75;
         decals.push({ tex: levelTexture('156.5'), M: M.clone().multiply(mat(r.range(-w / 4, w / 4), yLocal, dpt / 2 + 0.1, 0, 2.6, 0.98, 1)) });
       }
       if (floorY < G.uWaterline.value - 2 && r() < 0.3) {
-        decals.push({ tex: chaiTexture(), M: M.clone().multiply(mat(-w / 2 - 0.02, r.range(1.0, 2.0), r.range(-1, 1), -Math.PI / 2, 2.0, 2.0, 1)) });
+        decals.push({ tex: condemnTexture(), M: M.clone().multiply(mat(-w / 2 - 0.02, r.range(1.0, 2.0), r.range(-1, 1), -Math.PI / 2, 2.0, 2.0, 1)) });
       }
     }
   }
-  // 南岸（近岸）少量房子
+  // a few houses on the near (south) bank
   for (const d of (opts.southRows ?? [18, 27])) {
     let x = -110;
     while (x < 30) {
@@ -314,42 +317,48 @@ export function buildTown(scene, opts = {}) {
     }
   }
 
-  // 地标：河边戏台 / 祠堂（大屋顶）
+  // landmark: the riverside bandstand
   {
     const p = rowPoint(-36, 19, true); const ang = faceAngle(p.x, p.z);
     const fy = H(p.x, p.z) + 0.4; const M = mat(p.x, fy, p.z, ang);
-    B.stone.add(BOX0, M.clone().multiply(mat(0, -3, 0, 0, 18, 3.4, 13)), '#b8ab97');
-    for (const sx of [-7, -2.4, 2.4, 7]) B.solid.add(CYL, M.clone().multiply(mat(sx, 0, 5.2, 0, 0.6, 4.2, 0.6)), '#b2342b');
-    B.solid.add(BOX0, M.clone().multiply(mat(0, 0, -1, 0, 15, 4.2, 9)), '#efe4d0');
-    B.solid.add(HIP, M.clone().multiply(mat(0, 4.2, 0, 0, 21, 4.6, 15)), '#4f586b');
-    B.solid.add(BOX0, M.clone().multiply(mat(0, 4.1, 0, 0, 19, 0.35, 13.5)), '#3a3f4d');
-    decals.push({ tex: signTexture('鹭溪戏台', '#2b2233', '#ffd34d'), M: M.clone().multiply(mat(0, 4.9, 7.6, 0, 6, 1.4, 1)), board: true });
-    occupied.push({ x: p.x, z: p.z, r: 11 });
+    const OCT = new THREE.CylinderGeometry(1, 1, 1, 8).translate(0, 0.5, 0);
+    const CONE8 = new THREE.ConeGeometry(1, 1, 8).translate(0, 0.5, 0);
+    B.stone.add(OCT, M.clone().multiply(mat(0, -3, 0, 0, 7.2, 4.2, 7.2)), '#b8ab97');
+    B.solid.add(OCT, M.clone().multiply(mat(0, 1.0, 0, 0, 7.0, 0.25, 7.0)), '#e8e0d0');
+    for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; B.solid.add(CYL, M.clone().multiply(mat(Math.sin(a) * 6.2, 1.2, Math.cos(a) * 6.2, 0, 0.42, 4.2, 0.42)), '#f6f2ea'); }
+    for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2, a2 = (i + 1.5) / 8 * Math.PI * 2; const mx = (Math.sin(a) + Math.sin(a2)) * 3.1, mz = (Math.cos(a) + Math.cos(a2)) * 3.1; B.solid.add(BOX0, M.clone().multiply(mat(mx, 1.25, mz, (a + a2) / 2 + Math.PI / 2, 4.6, 0.9, 0.12)), '#f6f2ea'); }
+    B.solid.add(OCT, M.clone().multiply(mat(0, 5.3, 0, 0, 7.4, 0.55, 7.4)), '#f4a259');
+    B.solid.add(CONE8, M.clone().multiply(mat(0, 5.8, 0, 0, 8.2, 3.6, 8.2)), '#3f8d9b');
+    B.solid.add(ICO1, M.clone().multiply(mat(0, 9.6, 0, 0, 0.45, 0.45, 0.45)), '#ffd34d');
+    occupied.push({ x: p.x, z: p.z, r: 10 });
   }
-  // 学校（线上，坡顶）+ 旗杆
+  // the high school (above the line, top of the hill) + clock tower
   {
     const p = rowPoint(-5, 80, true); const ang = faceAngle(p.x, p.z);
     const fy = H(p.x, p.z) + 0.3; const M = mat(p.x, fy, p.z, ang);
     B.stone.add(BOX0, M.clone().multiply(mat(0, -4, 0, 0, 34, 4.3, 14)), '#b8ab97');
     B.solid.add(BOX0, M.clone().multiply(mat(0, 0, 0, 0, 30, 9, 9)), '#f3efe6');
     for (let f = 0; f < 3; f++) for (let i = 0; i < 9; i++) B.glass.add(BOX0, M.clone().multiply(mat(-12.5 + i * 3.1, f * 3 + 0.9, 4.53, 0, 1.8, 1.4, 0.06)), r.pick(GLASS));
-    for (let f = 1; f < 3; f++) B.solid.add(BOX0, M.clone().multiply(mat(0, f * 3 - 0.2, 4.9, 0, 30.5, 0.25, 0.9)), '#e2332a');
+    for (let f = 1; f < 3; f++) B.solid.add(BOX0, M.clone().multiply(mat(0, f * 3 - 0.2, 4.9, 0, 30.5, 0.25, 0.9)), '#2e8c8f');
     B.solid.add(BOX0, M.clone().multiply(mat(0, 9, 0, 0, 30.4, 0.6, 9.4)), '#d8d0c2');
-    B.solid.add(CYL6, M.clone().multiply(mat(-18, 0, 8, 0, 0.18, 12, 0.18)), '#d9d9d9');
-    B.solid.add(BOX0, M.clone().multiply(mat(-17.1, 10.3, 8, 0, 1.8, 1.2, 0.05)), '#e2332a');
-    decals.push({ tex: signTexture('鹭溪中学', '#f3efe6', '#c8322b'), M: M.clone().multiply(mat(0, 9.05, 4.75, 0, 9, 1.5, 1)), board: true });
+    B.solid.add(BOX0, M.clone().multiply(mat(0, 9.5, -0.5, 0, 4.2, 5.5, 4.2)), '#f3efe6');
+    B.solid.add(HIP, M.clone().multiply(mat(0, 15, -0.5, 0, 5.4, 3.2, 5.4)), '#4f586b');
+    B.solid.add(CYL, M.clone().multiply(mat(0, 12.6, 1.62, 0, 2.6, 0.12, 2.6, Math.PI / 2)), '#fffaf0');
+    B.solid.add(BOX0, M.clone().multiply(mat(0, 12.6, 1.78, 0, 0.12, 1.0, 0.05)), '#2b2233');
+    B.solid.add(BOX0, M.clone().multiply(mat(0.32, 12.6, 1.78, 0, 0.65, 0.12, 0.05)), '#2b2233');
+    decals.push({ tex: signTexture('HERON BEND HIGH', '#f3efe6', '#2e6f8f'), M: M.clone().multiply(mat(0, 9.05, 4.75, 0, 9, 1.5, 1)), board: true });
     occupied.push({ x: p.x, z: p.z, r: 17 });
   }
-  // 老厂烟囱
+  // old factory chimney
   {
     const p = rowPoint(-70, 30, true);
     const fy = H(p.x, p.z);
     B.solid.add(new THREE.CylinderGeometry(0.9, 1.6, 1, 12).translate(0, 0.5, 0), mat(p.x, fy - 1, p.z, 0, 1, 26, 1), '#c9b8a3');
-    for (const y of [17, 21]) B.solid.add(new THREE.CylinderGeometry(1.1, 1.15, 1, 12).translate(0, 0.5, 0), mat(p.x, fy + y, p.z, 0, 1, 1.4, 1), '#e2332a');
+    for (const y of [17, 21]) B.solid.add(new THREE.CylinderGeometry(1.1, 1.15, 1, 12).translate(0, 0.5, 0), mat(p.x, fy + y, p.z, 0, 1, 1.4, 1), '#f4a259');
     occupied.push({ x: p.x, z: p.z, r: 4 });
   }
 
-  // 石拱桥
+  // stone arch bridge
   {
     const bx = opts.bridgeX ?? -14; const z0 = riverZ(bx);
     const len = 2 * RIVER_HW + 12;
@@ -362,7 +371,7 @@ export function buildTown(scene, opts = {}) {
     B.stone.add(BOX0, M.clone().multiply(mat(0, 4.6, -2.3, 0, len, 0.9, 0.35)), '#cfc5b5');
   }
 
-  // 大坝（施工中：坝段高低错落）+ 塔吊
+  // the dam (under construction: monoliths at uneven heights) + tower cranes
   const dam = opts.dam ?? { x0: 92, x1: 205, z: -100 };
   {
     const n = 16; const segW = (dam.x1 - dam.x0) / n;
@@ -372,13 +381,13 @@ export function buildTown(scene, opts = {}) {
       const base = Math.min(H(x, dam.z), 0) - 3;
       const hh = top - base;
       if (hh < 1) continue;
-      // 下游坡面用截面梯形
+      // trapezoid section, sloped face downstream
       const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(16, 0); s.lineTo(4, hh); s.lineTo(0, hh); s.lineTo(0, 0);
       const g = new THREE.ExtrudeGeometry(s, { depth: segW - 0.35, bevelEnabled: false });
       B.solid.add(g, mat(x + segW / 2 - 0.175, base, dam.z, Math.PI / 2, 1, 1, 1), i % 2 ? '#d9d4cb' : '#cfc9bf');
       for (let k = 3; k < hh; k += 3) B.solid.add(BOX0, mat(x, base + k, dam.z + 0.05, 0, segW - 0.6, 0.18, 0.2), '#bdb5a9');
     }
-    // 塔吊
+    // tower cranes
     for (const [cx, h, ry] of [[78, 44, 0.4], [118, 52, -0.9], [152, 40, 2.2]]) {
       const by = Math.max(H(cx, dam.z - 6), 0);
       const M = mat(cx, by, dam.z - 6, ry);
@@ -388,11 +397,11 @@ export function buildTown(scene, opts = {}) {
       B.crane.add(BOX0, M.clone().multiply(mat(-8, h - 1.5, 0, 0, 4, 2.4, 2.6)), '#7a7f88');
       B.crane.add(BOX0, M.clone().multiply(mat(0, h + 1.3, 0, 0, 0.8, 4.5, 0.8)), '#f2b134');
       B.crane.add(BOX0, M.clone().multiply(mat(19, h - 9, 0, 0, 0.08, 9, 0.08)), '#3a3a40');
-      B.crane.add(BOX0, M.clone().multiply(mat(19, h - 10, 0, 0, 1.6, 1.2, 1.6)), '#e2332a');
+      B.crane.add(BOX0, M.clone().multiply(mat(19, h - 10, 0, 0, 1.6, 1.2, 1.6)), '#2b2233');
     }
   }
 
-  // 树：镇上零散、坡顶浓密、远山点状
+  // trees: scattered in town, dense up the slope
   const nearTrees = opts.trees ?? 420;
   for (let i = 0; i < nearTrees * 3 && B.tree.geos.length < nearTrees * 4; i++) {
     const x = r.range(-160, 140), z = r.range(-150, 90);
@@ -413,7 +422,7 @@ export function buildTown(scene, opts = {}) {
       B.tree.add(ICO1, mat(x + Math.cos(a) * rr, y + 2.6 * s + r.range(0, 1.3) * s, z + Math.sin(a) * rr, r() * 3, 1.5 * s * r.range(0.8, 1.2), 1.3 * s * r.range(0.8, 1.15), 1.5 * s * r.range(0.8, 1.2)), leaf);
     }
   }
-  // 竹丛 / 远山树
+  // far hillside trees
   for (let i = 0; i < (opts.farTrees ?? 0); i++) {
     const x = r.range(-450, 450), z = r.range(-520, -60);
     const { d } = riverInfo(x, z);
@@ -424,7 +433,7 @@ export function buildTown(scene, opts = {}) {
     B.farTree.add(ICO0, mat(x, y + s * 0.6, z, r() * 3, s, s * 1.2, s), r.pick(['#4f8158', '#3f6e57', '#5b8c55', '#2f5c4f']));
   }
 
-  // 街道：排与排之间的水泥路
+  // streets: concrete lanes between rows
   const streetBatch = new Batch();
   for (let i = 0; i < rows.length - 1; i++) {
     const sd = (rows[i] + rows[i + 1]) / 2 + 0.3;
@@ -441,7 +450,7 @@ export function buildTown(scene, opts = {}) {
   }
   root.add(streetBatch.build(vcToon({ paint: 1.8 }), { line: 0, cast: false }));
 
-  // 合批成网格
+  // merge batches into meshes
   root.add(B.solid.build(vcToon(), { line: 0.03 }));
   root.add(B.stone.build(vcToon({ paint: 1.6 }), { line: 0.03 }));
   root.add(B.glass.build(vcToon({ rim: 2.5, paint: 0.3 }), { line: 0 }));
@@ -450,7 +459,7 @@ export function buildTown(scene, opts = {}) {
   root.add(B.farTree.build(vcToon({ paint: 0.8 }), { line: 0.02, cast: false }));
   root.add(B.crane.build(vcToon({ waterline: false }), { line: 0.025 }));
 
-  // 贴花
+  // decals
   for (const dcl of decals) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), dcl.board ? toon('#ffffff', { map: dcl.tex, waterline: true, paint: 0.4 }) : flat('#ffffff', { map: dcl.tex, transparent: true, decal: true, depthWrite: false }));
     m.applyMatrix4(dcl.M);
@@ -470,7 +479,7 @@ export function riverZ(x) {
   return x < RIVER[0][0] ? RIVER[0][1] : RIVER[RIVER.length - 1][1];
 }
 
-// ---------- 电线杆 + 悬链线 ----------
+// ---------- Utility poles + catenary wires ----------
 export function poles(root, pts, { h = 9, sag = 0.9, color = PAL.ink, thick = 0.05 } = {}) {
   const B = new Batch();
   const tops = [];
@@ -496,7 +505,7 @@ export function poles(root, pts, { h = 9, sag = 0.9, color = PAL.ink, thick = 0.
   return tops;
 }
 
-// ---------- 云：一团团扁球，色阶受光 ----------
+// ---------- Clouds: clusters of squashed spheres, toon lit ----------
 export function clouds(root, list, { color = '#fff4ec', fog = 0.25, seed = 5 } = {}) {
   const r = rng(seed); const B = new Batch();
   for (const [x, y, z, s] of list) {
@@ -513,7 +522,7 @@ export function clouds(root, list, { color = '#fff4ec', fog = 0.25, seed = 5 } =
   root.add(m); return m;
 }
 
-// ---------- 白鹭 ----------
+// ---------- Egrets ----------
 export function egrets(root, list, color = '#ffffff') {
   const B = new Batch();
   const wing = new THREE.BufferGeometry();

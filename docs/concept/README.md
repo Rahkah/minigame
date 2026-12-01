@@ -1,173 +1,183 @@
-# 《水位线》WATERLINE · 游戏整体概念与美术概念 v0.1
+# WATERLINE · Game Concept & Art Direction v0.2
 
-> 2002 年夏天，南方山城鹭溪镇将在四十天后被水库淹没。
-> 十六岁的林小满揣着一台二手随身听，想在水来之前，把整个镇子的声音录下来。
+> Summer 1999. In forty days, the valley town of Heron Bend will be flooded by a new reservoir.
+> Sixteen-year-old Mina has a second-hand Walkman and one plan: record the whole town before the water comes.
 
-![主视觉](renders/01-key-art.jpg)
+![Key art](renders/01-key-art.jpg)
 
-本文档只定**整体概念**和**美术方向**，玩法细节之后再讨论（文末列了几个待定问题）。
-所有概念图都是用 three.js 实时渲染出来的，场景源码在 `public/concept/`，也就是说这套画风已经能在浏览器里跑起来。
+This document sets the **overall concept** and the **art direction**. Gameplay details come next (open questions at the end).
+Every image here is rendered live in three.js; the scenes live in `public/concept/`, so the look already runs in a browser.
 
 ---
 
-## 1. 一句话与核心概念
+## 1. Concept at a glance
 
-| 项 | 内容 |
+| | |
 |---|---|
-| 一句话 | 在一切消失之前，把它留下来。 |
-| 类型 | 叙事探索 + 记忆选集（每段记忆一种画风、一种操作） |
-| 平台 | 网页（three.js / WebGL），竖屏优先，与仓库现有 H5 框架一致；横屏同样可用 |
-| 体量 | 5 章 + 尾声，约 2–3 小时；每章 20–30 分钟 |
-| 情绪 | 夏天、告别、少年感。不舍，但不苦情；镇上的人在搬家，也在吵架、唱歌、吃米粉 |
-| 核心符号 | **水位线**：每栋要被淹的房子上都刷了一道红漆线，标着“156.5 ▼” |
-| 核心道具 | **随身听**：录下声音 → 打开一段记忆 |
+| One line | Keep it before it's gone. |
+| Genre | Narrative exploration + memory anthology: every memory has its own art style and its own way to play |
+| Platform | Web (three.js / WebGL), portrait-first to match the repo's H5 setup; landscape works too |
+| Length | 5 chapters + an epilogue, about 2–3 hours |
+| Mood | Summer, goodbyes, being sixteen. Bittersweet, never mournful: people are packing, but they're also arguing, singing and eating ice cream |
+| Core symbol | **The waterline**: a red line painted on every building that will go under, marked "156.5 ▼" |
+| Core object | **The Walkman**: record a sound → open a memory |
 
-### 三部参考作品，各取什么
+### Why it's universal
 
-| 参考 | 取 | 不取 |
+Towns drowned by dams exist on every continent: Capel Celyn in Wales, Curon in Italy, Mansilla in Spain, Hasankeyf in Turkey, the Tennessee Valley towns in the US, the Three Gorges towns in China. Heron Bend is none of them. It's a fictional valley town with no flag, no language on its signs beyond plain English, and no single country's architecture. The feelings it's about (leaving home, the last summer with friends, the people who refuse to move) don't need translating.
+
+1999 is the last summer of the century: cassettes and Walkmans, video rental shops, Y2K jokes, and a quiet sense that something is ending anyway.
+
+### What we take from the three references
+
+| Reference | Take | Leave |
 |---|---|---|
-| 《Mixtape》 | 手作拼贴的 UI 与转场；音乐驱动的蒙太奇；角色动画的定格节奏（12 fps）；青春的莽撞劲 | 美国郊区的视觉符号与具体画面 |
-| 《再见狂野之心》 | 大色块、彩色阴影、强逆光轮廓；霓虹夜景与渐变天空；乐队与“世界末日前的最后一个夏天” | 恐龙角色、漫画分格 UI |
-| 《艾迪芬奇的记忆》 | 文字长在空间里；一屋一个故事；每段记忆换画风、换操作；房间里物件的密度 | 写实材质、哥特式的阴郁 |
+| *Mixtape* | Handmade collage UI and transitions; music-driven montage; stop-motion timing on characters (12 fps); reckless teenage energy | Its specific suburban imagery |
+| *Goodbye Volcano High* | Big colour fields, coloured shadows, strong rim light; neon nights and gradient skies; a band and "the last summer before the end of the world" | Dinosaur characters, comic-panel UI |
+| *What Remains of Edith Finch* | Text that lives in the space; one room, one story; each memory with its own style and controls; dense, lived-in rooms | Photoreal materials, gothic gloom |
 
 ---
 
-## 2. 世界：鹭溪镇与那条线
+## 2. World: Heron Bend and the line
 
-- **鹭溪镇**：虚构的南方山城，沿河而建。房子一排排叠在山坡上，排与排之间是窄街和石阶。白瓷砖外墙、蓝玻璃窗、绿漆铁窗、红底招牌、屋顶水箱、晾衣绳、电线杆，都是 2000 年前后南方小镇的样子。
-- **大坝**：下游正在合龙，坝段高低错落，塔吊整天在转。8 月 15 日开始蓄水。
-- **那条线**：最终水位海拔 156.5 米。测量队在每一栋要淹的房子上刷了红漆线和“拆”字。镇子大半在这条线以下：老戏台、照相馆、录像厅、小学，还有小满家。线以上只剩中学和山顶几排房子。
-- **时间**：2002 年 7 月 6 日 – 8 月 15 日。磁带、随身听、VCD、录像厅、汽水、BP 机。
+- **Heron Bend**: a fictional river town on a hillside. Houses climb the slope in stepped rows, with narrow lanes and stairs between them. Pastel render, blue glass, shutters, rooftop water tanks, washing lines, utility poles. A bandstand by the river, a photo studio, a record shop, a video store, a high school with a clock tower at the top of the hill.
+- **The dam**: downstream, nearly finished. Concrete monoliths at uneven heights, tower cranes turning all day. Filling starts on August 15.
+- **The line**: the final water level is 156.5 m above sea level. Surveyors painted a red line on every building that will go under, and a red X on the ones already condemned. Most of town is below it: the bandstand, the photo studio, the video store, the primary school, Mina's house. Only the high school and the top rows stay dry.
+- **Time**: July 6 – August 15, 1999.
 
-### 章节 = 磁带的一面
+### Chapters = sides of a tape
 
-每一章水位都在涨，可去的地方从下往上一层层消失。章节标题用磁带曲目的写法。
+Each chapter the water rises, and the town you can reach shrinks from the bottom up. Chapter titles read like track names.
 
-| 章 | 标题 | 水位 | 日期 | 天色 | 情绪 | 记忆片段的画风 |
+| # | Title | Water level | Date | Light | Mood | Memory vignette style |
 |---|---|---|---|---|---|---|
-| 1 | 蝉 | 141.0 m（原河道） | 7.06 | 正午 | 好奇、热闹 | 主线画风 |
-| 2 | 汽水 | 145.0 m | 7.15 | 午后 | 轻快 | 纸片拼贴、定格动画 |
-| 3 | 台风 | 149.5 m | 7.28 | 暴雨 | 不安 | 黑白漫画网点 |
-| 4 | 最后的演出 | 153.0 m | 8.08 | 夜 | 狂欢、告别 | 霓虹平涂（见概念图） |
-| 5 | 水位线 | 156.5 m | 8.15 | 黎明 | 平静 | 照相馆的银盐照片 |
-| 尾声 | 二十年后 | 水下 7 m | 2022 | 水下 | 释怀 | 水下焦散 |
+| 1 | Cicadas | 141.0 m (old river) | Jul 6 | Noon | Curious, busy | Main style |
+| 2 | Soda | 145.0 m | Jul 15 | Afternoon | Light | Paper cut-out, stop motion |
+| 3 | Storm | 149.5 m | Jul 28 | Rain | Uneasy | Black-and-white comic halftone |
+| 4 | The Last Show | 153.0 m | Aug 8 | Night | Wild, farewell | Neon flat colour (see concept) |
+| 5 | Waterline | 156.5 m | Aug 15 | Dawn | Calm | Silver-gelatin photographs from the studio |
+| Epilogue | Twenty Years Later | 7 m down | 2019 | Underwater | Letting go | Underwater caustics |
 
-同一个机位，五章的水一章比一章高：
+Same camera, five chapters, the water higher each time:
 
-| 1 蝉 | 2 汽水 | 3 台风 | 4 最后的演出 | 5 水位线 |
+| 1 Cicadas | 2 Soda | 3 Storm | 4 The Last Show | 5 Waterline |
 |---|---|---|---|---|
 | ![](renders/02-colorscript-1.jpg) | ![](renders/02-colorscript-2.jpg) | ![](renders/02-colorscript-3.jpg) | ![](renders/02-colorscript-4.jpg) | ![](renders/02-colorscript-5.jpg) |
 
 ---
 
-## 3. 角色
+## 3. Cast
 
-![角色阵容](renders/07-characters.jpg)
+![Cast lineup](renders/07-characters.jpg)
 
-| 角色 | 年龄 | 三色 | 一句话 |
+| Character | Age | Three colours | One line |
 |---|---|---|---|
-| 林小满 | 16 | 杏橙 / 藏青 / 柠檬黄 | 话少，耳朵灵。用一台二手随身听，把整个镇子录下来。 |
-| 阿鲸 | 17 | 墨 / 漂白金 / 薄荷 | “鲸落”乐队贝斯手。一直嚷着要离开，真要走了又最舍不得。 |
-| 阿桃 | 17 | 粉 / 青 / 墨 | 主唱，米粉店老板的女儿，嗓门能盖过整条街的喇叭。 |
-| 豆豆 | 8 | 青柠 / 黄 / 薄荷 | 弟弟。坚信镇子淹了以后会变成亚特兰蒂斯。 |
-| 外婆 | 72 | 枣红 / 银灰 / 灰紫 | 照相馆的主人，拍了镇上四十年的人，不肯搬。 |
+| Mina | 16 | apricot / navy / lemon | Quiet, with sharp ears. Records the whole town on a second-hand Walkman. |
+| Jonah | 17 | ink / bleach blond / mint | Bassist in Whalefall. Always talking about leaving; now he's the one who can't. |
+| Wren | 17 | pink / teal / ink | Lead singer. Her family runs the river café; her voice carries the whole street. |
+| Bean | 8 | lime / yellow / mint | Mina's little brother. Convinced the town will turn into Atlantis. |
+| Nana Iris | 72 | maroon / silver / slate | Runs the photo studio. She's shot this town for forty years and won't leave. |
 
-造型规则：大头（约 1 : 4.5 头身）、短粗四肢、纯色块面，不画纹理；人物靠剪影和三种颜色识别。现在是 blockout，正式模型建议用 Blender 做好后导出 glTF。
+Shape rules: big heads (about 1 : 4.5), short sturdy limbs, flat colour blocks, no texture. Everyone reads by silhouette and three colours. These are blockouts; final models should be built in Blender and exported as glTF.
 
 ---
 
-## 4. 美术方向
+## 4. Art direction
 
-**一句话风格：被夏天晒褪色的手账本。** 3D 场景是底，拼贴 UI 是贴在上面的纸片。
+**In one line: a scrapbook left out in the summer sun.** The 3D world is the page; the UI is paper stuck on top of it.
 
-### 4.1 六条视觉支柱
+### 4.1 Six visual pillars
 
-1. **水位线**：一条世界空间的红漆线，写在所有材质共用的着色器里，房子、地形、大坝、家具都会被它切过，还会往下淌漆。线以上的会留下来，线以下的会失去。这是全游戏最重要的图形。
-2. **彩色阴影**：阴影永远不是灰黑色。暖色主光配冷紫色环境光，三阶色阶；明暗交界线按世界坐标轻微抖动，看起来像手绘。
-3. **描边**：墨紫色（`#2b2233`）的反转外壳描边，粗细随距离调整，保持屏幕上大致等宽；远处描边融进空气透视。
-4. **纸与颗粒**：后期叠加纸纹、胶片颗粒、轻微色差和偏紫暗角；夜景和记忆片段加网点与色调分离。
-5. **拼贴 UI**：撕纸、胶带、标签打印机红胶带、磁带 J 卡、手写字。UI 永远像“贴上去的东西”，有厚度、有影子、有一点歪。
-6. **字在空间里**：旁白是手写字，放在 3D 空间里，写在墙上、浮在天上、贴在物件旁边。
+1. **The waterline.** One red painted line in world space, written into the shader every material shares. It cuts across houses, terrain, the dam and furniture, and it drips. Above the line stays; below the line is lost. It's the most important graphic in the game.
+2. **Coloured shadows.** Shadows are never grey: warm key light, cool violet ambient, three stepped tones. The light/shadow edge wobbles slightly in world space, so it reads as painted.
+3. **Ink outlines.** Violet-black (`#2b2233`) inverted-hull outlines, scaled with distance to stay roughly even on screen, fading into the haze far away.
+4. **Paper and grain.** Post adds paper texture, film grain, a touch of chromatic aberration and a violet vignette. Night scenes and memories add halftone and posterization.
+5. **Collage UI.** Torn paper, tape, label-maker strips, cassette J-cards, handwriting. UI always looks stuck on: it has thickness, a shadow and a slight tilt. The title is a ransom-note of cut-out letters.
+6. **Words in the world.** Narration is handwritten and placed in 3D: on walls, in the sky, next to objects.
 
-### 4.2 风格拆解（同一帧，逐层叠加）
+### 4.2 Style breakdown (one frame, layer by layer)
 
-| 固有色 | + 色阶光影与红线 | + 描边 | + 后期 | + 拼贴 UI |
+| Base colour | + stepped light & the line | + outlines | + paper, grain, grade | + collage UI |
 |---|---|---|---|---|
 | ![](renders/08-layer-flat.jpg) | ![](renders/08-layer-toon.jpg) | ![](renders/08-layer-line.jpg) | ![](renders/08-layer-post.jpg) | ![](renders/08-layer-full.jpg) |
 
-### 4.3 调色板
+### 4.3 Palette
 
-| 名称 | 色值 | 用途 |
+| Name | Hex | Use |
 |---|---|---|
-| 墨 | `#2b2233` | 描边、文字 |
-| 纸白 | `#f6ebd9` | UI 纸片、高光 |
-| 杏子橙 | `#f4a259` | 阳光、小满 |
-| 晚霞粉 | `#f28ca3` | 天空、阿桃 |
-| 薰衣草影 | `#8e7cc3` | 阴影与环境光 |
-| 汽水薄荷 | `#7fd1c1` | 河水、单车 |
-| 青 | `#3c8c99` | 深水 |
-| 水位红 | `#e2332a` | 水位线、“拆”、REC，全游戏唯一的警示色 |
-| 柠檬黄 | `#ffd34d` | 随身听、塔吊 |
+| Ink | `#2b2233` | Outlines, text |
+| Paper | `#f6ebd9` | UI scraps, highlights |
+| Apricot | `#f4a259` | Sunlight, Mina |
+| Dusk pink | `#f28ca3` | Sky, Wren |
+| Lavender | `#8e7cc3` | Shadows, ambient |
+| Soda mint | `#7fd1c1` | River, the bike |
+| Teal | `#3c8c99` | Deep water |
+| Waterline red | `#e2332a` | The line, condemned X, REC. The only warning colour in the game |
+| Lemon | `#ffd34d` | Walkman, cranes |
 
-规则：水位红只给水位线、“拆”字和录音键用，不拿来做装饰。
+Rule: waterline red is reserved for the line, the X marks and the record button. Never decoration.
 
-### 4.4 形体与动画
+### 4.4 Lettering
 
-- 建筑：圆润的方块，比例略夸张；屋顶是平顶加女儿墙、水箱，或灰瓦坡顶。
-- 植物：几团描边的球体，像纸团。
-- 角色动画用 12 fps（一拍二）；镜头、水面、粒子保持 60 fps。动作是一顿一顿的，镜头是流畅的。
+All in-game text is English and handwritten or hand-made: Caveat for narration, Abril Fatface / Archivo Black / Bungee for cut-out titles and shop signs, Special Elite for label tape, Permanent Marker for spray paint. Keep text short so it localizes well.
 
----
+### 4.5 Form and motion
 
-## 5. 场景概念
-
-**游戏内画面（竖屏）**：从河面望向层叠的山城，小满站在底楼已被淹的屋顶上。右侧水尺显示当前水位与 156.5 线，底部是随身听，按住 REC 录音。
-
-![游戏内竖屏](renders/06-ingame-portrait.jpg)
-
-**搬家前夜（第 5 章 · 房间）**：第一人称。地板在水位线以下 1 米，红线横穿录音机、纸箱和风扇。旁白写在墙上。
-
-![房间](renders/03-room.jpg)
-
-**最后的演出（第 4 章 · 记忆片段）**：画风切换成两阶硬色阶、霓虹逆光、网点和色调分离。乐队在半淹的老戏台上演出，观众坐在船上，小满举着随身听录音。
-
-![演出](renders/04-concert.jpg)
-
-**尾声 · 二十年后**：水面就是那条线。照相馆和戏台的招牌还在水底，一盘松开的磁带往水面漂。
-
-![水下](renders/05-underwater.jpg)
+- Buildings are softened boxes with slightly exaggerated proportions: flat roofs with parapets and water tanks, or slate gables.
+- Trees are a few outlined spheres, like balls of paper.
+- Characters animate at 12 fps (on twos); the camera, water and particles stay at 60 fps. Choppy bodies, smooth world.
 
 ---
 
-## 6. 技术实现（已验证）
+## 5. Scenes
 
-- three.js r170，场景全部程序化生成，不依赖外部模型；字体走 Google Fonts。
-- `MeshToonMaterial` + `onBeforeCompile` 注入：色阶贴图、交界线抖动、笔触噪声、轮廓逆光、世界空间水位线（含滴漆）、空气透视、水下焦散，全部由一组共享 uniform 控制。
-- 静态几何按顶点色合批，整座镇子只有十几个 draw call；描边用合并顶点后的平滑法线做外壳。
-- 后期：`EffectComposer` → Bloom → Output → 自定义调色 pass（色差、split-tone、色调分离、网点、纸纹、颗粒、暗角）。
-- 拼贴 UI 是叠在 canvas 上的 DOM/SVG，不进 WebGL，改起来快，也清晰。
-- Blender：概念阶段不需要；正式的角色和英雄道具建议在 Blender 建模，导出 glTF 后套用同一套材质。
+**In-game, portrait.** From the river, looking at the stacked town; Mina stands on a rooftop whose ground floor is already flooded. The tide gauge on the right shows today's level against the 156.5 line; the Walkman at the bottom records while you hold REC.
 
-### 文件
+![In-game portrait](renders/06-ingame-portrait.jpg)
 
-| 路径 | 内容 |
+**Chapter 5 · The Night Before.** First person. The floor is 1 m below the line, so the red line runs straight through the boombox, the boxes and the fan. Narration is written on the walls.
+
+![Room](renders/03-room.jpg)
+
+**Chapter 4 · The Last Show (memory vignette).** The style switches to a two-step hard ramp, neon rim light, halftone and posterization. Whalefall plays the half-flooded bandstand; the crowd listens from boats; Mina holds up her Walkman.
+
+![The Last Show](renders/04-concert.jpg)
+
+**Epilogue · Twenty Years Later.** The surface is the line. The photo studio sign is still down there, and an unspooled tape drifts up toward the light.
+
+![Underwater](renders/05-underwater.jpg)
+
+---
+
+## 6. Tech (proven)
+
+- three.js r170; every scene is procedural, no external models; fonts from Google Fonts.
+- `MeshToonMaterial` + `onBeforeCompile` injection: ramp, terminator wobble, brush noise, rim light, world-space waterline with drips, aerial perspective and underwater caustics, all driven by one set of shared uniforms.
+- Static geometry is batched by vertex colour, so the whole town is a dozen or so draw calls; outlines use an inverted hull built from merged, smoothed normals.
+- Post: `EffectComposer` → bloom → output → a custom grade pass (chromatic aberration, split-tone, posterize, halftone, paper, grain, vignette).
+- The collage UI is DOM/SVG over the canvas, not WebGL: quick to change and crisp at any size.
+- Blender isn't needed at concept stage; use it for final characters and hero props, exported as glTF onto the same materials.
+
+### Files
+
+| Path | What |
 |---|---|
-| `public/concept/lib/style.js` | 风格化渲染库（材质、描边、天空、水、灯光、后期） |
-| `public/concept/lib/town.js` | 鹭溪镇生成器（地形、河道、分排房屋、街道、大坝、树、电线） |
-| `public/concept/lib/characters.js` | 角色 blockout 与单车 |
-| `public/concept/lib/collage.css` · `overlays.js` | 拼贴 UI |
-| `public/concept/town.html` | 主视觉 / 色彩脚本 / 竖屏游戏画面（`?chapter=1..5`、`?view=portrait`、`?layer=flat\|toon\|line\|post\|full`） |
-| `public/concept/room.html` · `concert.html` · `underwater.html` · `characters.html` | 其他概念场景 |
-| `docs/concept/renders/` | 渲染出的概念图 |
+| `public/concept/lib/style.js` | Stylized rendering kit (materials, outlines, sky, water, lights, post) |
+| `public/concept/lib/town.js` | Heron Bend generator (terrain, river, stepped rows, streets, dam, trees, power lines) |
+| `public/concept/lib/characters.js` | Character blockouts and the bike |
+| `public/concept/lib/collage.css` · `overlays.js` | Collage UI |
+| `public/concept/town.html` | Key art / colour script / in-game portrait (`?chapter=1..5`, `?view=portrait`, `?layer=flat\|toon\|line\|post\|full`) |
+| `public/concept/room.html` · `concert.html` · `underwater.html` · `characters.html` | Other concept scenes |
+| `docs/concept/renders/` | Rendered concept art |
 
-`npm run dev` 之后访问 `/concept/town.html` 等页面即可实时查看；`npm run deploy` 后线上地址为 `https://rahkah.github.io/minigame/concept/town.html`。
+After `npm run dev`, open `/concept/town.html` etc. After `npm run deploy`: `https://rahkah.github.io/minigame/concept/town.html`.
 
 ---
 
-## 7. 待讨论（下一步）
+## 7. Open questions (next)
 
-1. **玩法核心循环**：录音只是收集，还是录下的声音能“放”出来改变世界（例如在水下放一段蝉鸣，让那段记忆重新亮起来）？
-2. **镜头**：竖屏的固定机位横移（像立体书），还是第三人称自由镜头？
-3. **记忆片段**：每段换一种操作，做几段、每段多长？
-4. **音乐**：乐队“鲸落”的原创歌曲是一条主线还是收集品？
-5. **第一个可玩切片**：建议先做第 1 章“蝉”的一条街，验证走、听、录这三个动作和水位上涨的节奏。
+1. **Core loop**: is recording just collecting, or can recorded sounds be played back to change the world (play cicadas underwater and a memory lights up again)?
+2. **Camera**: fixed side-scrolling shots in portrait (like a pop-up book), or a free third-person camera?
+3. **Memory vignettes**: how many, how long, and which mechanic for each?
+4. **Music**: are Whalefall's original songs a main thread or collectibles?
+5. **First playable slice**: one street in Chapter 1 "Cicadas", to prove walking, listening, recording and the rising-water rhythm.

@@ -1,4 +1,4 @@
-// 角色造型 blockout：大头、粗短四肢、纯色块面，靠剪影和配色区分人物
+// Character blockouts: big heads, short limbs, flat colour blocks; read by silhouette and three colours
 import * as THREE from 'three';
 import { toon, outline } from './style.js';
 
@@ -19,7 +19,7 @@ function tube(g, a, b, r, color, line = 0.014) {
 }
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-// pose: { armL, armR: [rx, rz] 弧度；lean: 前倾 }
+// pose: { armL, armR: [rx, rz] radians; lean: forward tilt }
 export function makeKid(o = {}) {
   const c = {
     skin: '#f2c3a0', hair: '#2b2233', shirt: '#f4a259', bottom: '#3d5a80', shoes: '#f6ebd9', sock: '#ffffff',
@@ -27,21 +27,21 @@ export function makeKid(o = {}) {
   };
   const g = new THREE.Group();
   const body = new THREE.Group(); g.add(body);
-  // 脚 + 腿
+  // feet + legs
   for (const sx of [-1, 1]) {
     part(body, new THREE.BoxGeometry(0.12, 0.08, 0.24), c.shoes, { x: sx * 0.09, y: 0.04, z: 0.03 });
     if (c.bottomStyle === 'pants') tube(body, V(sx * 0.09, 0.08, 0), V(sx * 0.1, 0.74, 0), 0.075, c.bottom);
     else { tube(body, V(sx * 0.09, 0.08, 0), V(sx * 0.095, 0.72, 0), 0.052, c.skin); part(body, new THREE.CylinderGeometry(0.058, 0.058, 0.08, 8), c.sock, { x: sx * 0.09, y: 0.12 }); }
   }
-  // 下装
+  // bottoms
   if (c.bottomStyle === 'skirt') part(body, new THREE.CylinderGeometry(0.15, 0.24, 0.32, 14), c.bottom, { y: 0.74, sz: 0.85 });
   else part(body, new THREE.CylinderGeometry(0.165, 0.19, c.bottomStyle === 'pants' ? 0.22 : 0.26, 14), c.bottom, { y: 0.75, sz: 0.8 });
-  // 躯干：宽松T恤下摆外扩
+  // torso: baggy tee with a flared hem
   const torsoLen = c.long ? 0.56 : 0.46;
   part(body, new THREE.CylinderGeometry(0.15, 0.19, torsoLen, 14), c.shirt, { y: 0.86 + torsoLen / 2, sz: 0.74 });
   part(body, new THREE.SphereGeometry(0.16, 16, 10), c.shirt, { y: 0.86 + torsoLen - 0.04, sx: 1.3, sy: 0.55, sz: 0.82 });
   const shoulderY = 0.86 + torsoLen - 0.05;
-  // 手臂
+  // arms
   const arms = {};
   for (const [sx, key] of [[-1, 'armL'], [1, 'armR']]) {
     const arm = new THREE.Group(); arm.position.set(sx * 0.2, shoulderY, 0); body.add(arm);
@@ -51,16 +51,16 @@ export function makeKid(o = {}) {
     const [rx, rz] = c[key] ?? [0, 0]; arm.rotation.set(rx, 0, rz * sx);
     arms[key] = arm;
   }
-  // 头
+  // head
   const head = new THREE.Group(); head.position.set(0, shoulderY + 0.07, 0); body.add(head);
   part(head, new THREE.CylinderGeometry(0.05, 0.055, 0.1, 8), c.skin, { y: 0.02, line: 0 });
   part(head, new THREE.SphereGeometry(0.16, 22, 16), c.skin, { y: 0.19, sy: 1.04 });
-  // 五官：点状眼睛 + 腮红
+  // face: dot eyes + blush
   for (const sx of [-1, 1]) {
     part(head, new THREE.SphereGeometry(0.018, 8, 6), '#2b2233', { x: sx * 0.058, y: 0.19, z: 0.148, sy: 1.5, line: 0 });
     part(head, new THREE.SphereGeometry(0.026, 8, 6), '#f28ca3', { x: sx * 0.095, y: 0.15, z: 0.128, sz: 0.4, line: 0 });
   }
-  // 发型
+  // hair
   const hs = c.hairStyle;
   if (hs === 'bob' || hs === 'bun') {
     part(head, new THREE.SphereGeometry(0.172, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.43), c.hair, { y: 0.2, z: -0.01, sx: 1.06, sz: 1.06 });
@@ -77,7 +77,7 @@ export function makeKid(o = {}) {
   } else if (hs === 'cap') {
     part(head, new THREE.SphereGeometry(0.168, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.44), c.hair, { y: 0.2, sx: 1.04, sz: 1.04 });
   }
-  // 配饰
+  // accessories
   for (const ex of c.extras ?? []) {
     if (ex === 'headphones') {
       part(body, new THREE.TorusGeometry(0.12, 0.022, 8, 20), '#2b2233', { y: shoulderY + 0.05, rx: Math.PI / 2 + 0.2, z: -0.01 });
@@ -127,7 +127,7 @@ export function makeBike(color = '#7fd1c1') {
   tube(g, head, front, 0.024, color); tube(g, head, head.clone().add(V(0, 0.16, -0.04)), 0.022, '#c9ced6');
   tube(g, V(-0.24, 1.0, 0.32), V(0.24, 1.0, 0.32), 0.02, '#c9ced6');
   part(g, new THREE.BoxGeometry(0.13, 0.05, 0.25), '#2b2233', { y: 0.88, z: -0.24 });
-  // 车筐
+  // basket
   part(g, new THREE.BoxGeometry(0.34, 0.2, 0.26), '#f6ebd9', { y: 0.9, z: 0.55 });
   part(g, new THREE.BoxGeometry(0.2, 0.08, 0.16), '#e2332a', { y: 1.03, z: 0.55, rz: 0.2 });
   return g;

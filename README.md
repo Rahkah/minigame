@@ -66,9 +66,9 @@ git push
 - `npm run dev` 后访问 `/yiyue.html`；`npm run deploy` 后线上地址为 `https://rahkah.github.io/minigame/yiyue.html`。
 - 调色板、后处理（量化 / 抖动 / 套色错位 / 颗粒 / 降分辨率）、定格帧率、手感参数都在文件顶部的 `CONFIG` 里。游戏中按 `O` 可临时开关后处理做对比。
 
-## 《水位线》概念阶段（three.js 美术方向）
+## WATERLINE — concept stage (three.js art direction)
 
-- 概念文档：`docs/concept/README.md`（整体概念、世界观、章节、角色、美术方向、技术验证、待讨论问题）。
-- 概念图：`docs/concept/renders/`，全部由 three.js 实时渲染。
-- 可交互的概念场景：`public/concept/`。`npm run dev` 后访问 `/concept/town.html`（参数 `?chapter=1..5`、`?view=portrait`、`?layer=flat|toon|line|post|full`）、`/concept/room.html`、`/concept/concert.html`、`/concept/underwater.html`、`/concept/characters.html`。
-- 共享的风格化渲染库在 `public/concept/lib/style.js`，正式游戏可以直接沿用。
+- Concept doc: `docs/concept/README.md` (concept, world, chapters, cast, art direction, tech, open questions).
+- Concept art: `docs/concept/renders/`, all rendered live in three.js.
+- Interactive concept scenes: `public/concept/`. After `npm run dev`, open `/concept/town.html` (`?chapter=1..5`, `?view=portrait`, `?layer=flat|toon|line|post|full`), `/concept/room.html`, `/concept/concert.html`, `/concept/underwater.html`, `/concept/characters.html`.
+- The shared stylized rendering kit is `public/concept/lib/style.js`; the production game can build on it.

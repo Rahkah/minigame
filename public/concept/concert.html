@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>水位线 · 最后的演出</title>
+<title>Waterline · The Last Show</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+KuaiLe&family=Long+Cang&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&family=Special+Elite&family=Bungee&family=Permanent+Marker&family=Abril+Fatface&family=Archivo+Black&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./lib/collage.css">
 <script type="importmap">
 { "imports": {
@@ -22,16 +22,16 @@ import { THREE, G, PAL, C, params, rng, makeRenderer, makePost, sky, water, font
 import { makeKid } from './lib/characters.js';
 import { overlayFor } from './lib/overlays.js';
 
-// 第四章 · 最后的演出：水已经漫到老戏台的台口，乐队在台上唱，观众坐在船上。
-// 画风切换：两阶硬色阶 + 霓虹逆光 + 网点 + 色调分离。
-const WL = 5.2; // 这一幕里水位线在台面上方 5.2 米（戏台屋檐下）
+// Chapter 4 · The Last Show: the water has reached the old bandstand; the band plays, the crowd listens from boats.
+// Style switch: two-step hard ramp + neon rim light + halftone + posterize.
+const WL = 5.2; // in this scene the waterline sits 5.2 m above the stage floor, under the eaves
 G.uWaterline.value = WL; G.uLineW.value = 0.08; G.uDrip.value = 0.35;
 G.uFogColor.value.set('#2a1f55'); G.uFogNear.value = 30; G.uFogFar.value = 300; G.uFogMax.value = 0.85;
 G.uRimColor.value.set('#ff5fc8'); G.uRim.value = 1.1; G.uWobble.value = 0.1; G.uPaint.value = 0.6;
 const HARD = (() => { const n = 32, d = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const v = ((i + 0.5) / n) * 2 - 1 < 0.12 ? 0 : 255; d.set([v, v, v, 255], i * 4); } const t = new THREE.DataTexture(d, n, 1); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
 const T = (c, o = {}) => toon(c, { ramp: HARD, ...o });
 
-await fontsReady([['40px "ZCOOL QingKe HuangYou"', '鲸落告别演出鹭溪戏台'], ['40px "Long Cang"', '如果明天水来了就把今晚唱完'], ['40px "Special Elite"', 'WHALEFALL']]);
+await fontsReady();
 
 const W = innerWidth, Hh = innerHeight;
 const renderer = makeRenderer({ w: W, h: Hh });
@@ -43,7 +43,7 @@ const moonDir = new THREE.Vector3(0.28, 0.32, -1).normalize();
 scene.add(sky({ top: '#0d0b2e', mid: '#2f1f63', horizon: '#7a3f86', sunDir: moonDir, sunColor: '#fff1d6', glow: 0.55, sunSize: 0.9962, stars: 1.2, h1: [0, 0.12], h2: [0.08, 0.45] }));
 scene.add(new THREE.HemisphereLight('#4b3fa0', '#2b1d3f', 1.6));
 const moon = new THREE.DirectionalLight('#9fb4ff', 1.3); moon.position.copy(moonDir).multiplyScalar(100); scene.add(moon);
-// 舞台灯：品红 / 青 / 暖黄
+// stage lights: magenta / cyan / warm
 const spots = [['#ff4fb8', -6, 9, 6, -2.5], ['#3ff0e0', 6, 9, 6, 2.5], ['#ffd27a', 0, 10, 8, 0]];
 for (const [c, x, y, z, tx] of spots) { const s = new THREE.SpotLight(c, 55, 40, 0.55, 0.6, 1.4); s.position.set(x, y, z); s.target.position.set(tx, 1, -1); scene.add(s, s.target); }
 const wat = water({ shallow: '#24366e', deep: '#120f33', skyCol: '#4a2f78', glint: '#ff9fe0', streak: 1.3 }); wat.position.y = -0.2; scene.add(wat);
@@ -51,32 +51,31 @@ const wat = water({ shallow: '#24366e', deep: '#120f33', skyCol: '#4a2f78', glin
 const add = (geo, mat, x, y, z, rot, line = 0.03) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rot) m.rotation.set(...rot); if (line) outline(m, line); scene.add(m); return m; };
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
-// 戏台：台面 + 红柱 + 歇山顶 + 牌匾
+// the bandstand stage: deck + columns + roof + plaque
 add(B(13, 0.6, 7.5), T('#7a4a3a'), 0, 0.3, -2);
 add(B(13.2, 0.15, 7.7), T('#a4644a'), 0, 0.62, -2);
-for (const x of [-6, -2.1, 2.1, 6]) add(new THREE.CylinderGeometry(0.22, 0.25, 5.4, 10), T('#c8322b'), x, 3.3, 1.4);
-for (const x of [-6, 6]) add(new THREE.CylinderGeometry(0.22, 0.25, 5.4, 10), T('#c8322b'), x, 3.3, -5.2);
+for (const x of [-6, -2.1, 2.1, 6]) add(new THREE.CylinderGeometry(0.22, 0.25, 5.4, 10), T('#c9c0d6'), x, 3.3, 1.4);
+for (const x of [-6, 6]) add(new THREE.CylinderGeometry(0.22, 0.25, 5.4, 10), T('#c9c0d6'), x, 3.3, -5.2);
 add(B(12.8, 4.6, 0.3), T('#3a2a55'), 0, 3, -5.6);
 add(B(13.4, 0.5, 7.6), T('#5a3a3a'), 0, 6.1, -1.9);
 const roof = add(new THREE.ConeGeometry(1, 1, 4, 1).rotateY(Math.PI / 4), T('#2f2b4a'), 0, 8.0, -1.9, [0, 0, 0], 0.035); roof.scale.set(11.8, 3.6, 7.4);
-for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.ConeGeometry(0.3, 1.6, 6), T('#2f2b4a'), sx * 8.0, 6.7, -1.9 + sz * 4.6, [sz * -0.9, 0, sx * -0.9], 0.02);
-const plaque = textTexture((g, w, h) => { g.fillStyle = '#1e1a33'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd27a'; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = '#ffd27a'; g.font = '120px "ZCOOL QingKe HuangYou"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('鹭溪戏台', w / 2, h / 2 + 6); }, 640, 200);
+const plaque = textTexture((g, w, h) => { g.fillStyle = '#1e1a33'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd27a'; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = '#ffd27a'; g.font = '64px "Bungee"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('THE BANDSTAND', w / 2, h / 2 + 6); }, 640, 200);
 add(new THREE.PlaneGeometry(3.2, 1.0), flat('#ffffff', { map: plaque }), 0, 5.6, 1.62, null, 0);
-// 手绘横幅
-const banner = textTexture((g, w, h) => { g.fillStyle = '#f6ebd9'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2332a'; g.font = '150px "ZCOOL QingKe HuangYou"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('鲸落 · 告别演出', w / 2, h * 0.46); g.fillStyle = '#2e8c8f'; g.font = '54px "Special Elite"'; g.fillText('WHALEFALL  ·  LAST SHOW  ·  08.08', w / 2, h * 0.84); }, 1400, 300);
+// hand-painted banner
+const banner = textTexture((g, w, h) => { g.fillStyle = '#f6ebd9'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2332a'; g.font = '150px "Bungee"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('WHALEFALL', w / 2, h * 0.44); g.fillStyle = '#2e8c8f'; g.font = '56px "Special Elite"'; g.fillText('FAREWELL SHOW  ·  08.08', w / 2, h * 0.84); }, 1400, 300);
 add(new THREE.PlaneGeometry(8.5, 1.8), T('#ffffff', { map: banner, waterline: false }), 0, 3.6, -5.4, null, 0.01);
-// 音箱 + 鼓
+// speakers + drums
 for (const x of [-5.2, 5.2]) { add(B(1.3, 1.8, 1.0), T('#1e1a33'), x, 1.6, -0.3); add(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 20), T('#3ff0e0'), x, 1.4, 0.22, [Math.PI / 2, 0, 0], 0); }
-const drumHead = textTexture((g, w, h) => { g.fillStyle = '#f6ebd9'; g.beginPath(); g.arc(w / 2, h / 2, w / 2, 0, 7); g.fill(); g.fillStyle = '#2b2233'; g.font = '150px "ZCOOL QingKe HuangYou"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('鲸落', w / 2, h / 2 + 8); }, 512, 512);
+const drumHead = textTexture((g, w, h) => { g.fillStyle = '#f6ebd9'; g.beginPath(); g.arc(w / 2, h / 2, w / 2, 0, 7); g.fill(); g.fillStyle = '#2b2233'; g.font = '74px "Bungee"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('WHALE', w / 2, h / 2 - 32); g.fillText('FALL', w / 2, h / 2 + 46); }, 512, 512);
 add(new THREE.CylinderGeometry(0.75, 0.75, 0.6, 24), [T('#e2332a'), T('#ffffff', { map: drumHead, waterline: false }), T('#ffffff')], 0, 1.45, -3.6, [Math.PI / 2, 0, 0]);
 for (const [x, y, rr] of [[-1.1, 1.6, 0.35], [1.1, 1.7, 0.3], [0.6, 2.2, 0.28]]) add(new THREE.CylinderGeometry(rr, rr, 0.25, 18), T('#e2332a'), x, y, -3.3, [0.4, 0, 0]);
 add(new THREE.CylinderGeometry(0.5, 0.5, 0.02, 18), T('#ffd27a'), -1.6, 2.5, -3.5, [0.3, 0, 0.2], 0.01);
-// 乐队：阿鲸（贝斯）、阿桃（主唱）
+// the band: Jonah (bass), Wren (vocals)
 const jing = makeKid({ height: 1.82, hair: '#f2e6c8', hairTip: '#7fd1c1', hairStyle: 'spiky', shirt: '#2b2233', sleeve: '#2b2233', bottom: '#1e1a33', bottomStyle: 'pants', shoes: '#e2332a', extras: ['bass'], armL: [-0.7, 0.1], armR: [-0.6, -0.2] });
 jing.position.set(-0.9, 0.7, -1.9); jing.rotation.y = 0.45; scene.add(jing);
 const tao = makeKid({ height: 1.62, hair: '#2b2233', hairStyle: 'bun', shirt: '#f28ca3', bottom: '#2e8c8f', bottomStyle: 'skirt', extras: ['mic'], armR: [-1.8, 0.1], armL: [-0.3, 0.9] });
 tao.position.set(1.0, 0.7, -0.3); tao.rotation.y = 0.12; scene.add(tao);
-// 彩灯串
+// string lights
 const bulbs = [];
 const string = (a, b, n, sag) => { for (let i = 0; i <= n; i++) { const t = i / n; const p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * sag; bulbs.push(p); } };
 string(new THREE.Vector3(-7, 6.2, 1.5), new THREE.Vector3(-14, 4.5, 9), 12, 1.0);
@@ -85,9 +84,9 @@ string(new THREE.Vector3(-6, 5.6, 1.6), new THREE.Vector3(6, 5.6, 1.6), 16, 0.8)
 const bulbCols = ['#ffd27a', '#ff6fc8', '#3ff0e0', '#ffffff'];
 bulbs.forEach((p, i) => add(new THREE.SphereGeometry(0.09, 8, 6), flat(bulbCols[i % 4]), p.x, p.y, p.z, null, 0));
 for (const x of [-14, 14]) add(new THREE.CylinderGeometry(0.08, 0.1, 6, 6), T('#2b2233'), x, 2.0, 9, null, 0.02);
-// 声波环
+// sound rings
 for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(2.2 + i * 1.3, 0.035, 6, 48), flat('#3ff0e0', { transparent: true, opacity: 0.75 - i * 0.16 }), 1.0, 2.4, -0.3 - i * 0.2, null, 0);
-// 观众：小船 + 剪影 + 灯笼
+// the crowd: boats + silhouettes + lanterns
 const boat = (x, z, ry, people) => {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
   const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.5, 4.2, 6, 1).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), T('#4a3a6a')); hull.scale.set(1, 0.45, 1); hull.position.y = 0.05; g.add(hull); outline(hull, 0.02);
@@ -99,13 +98,13 @@ const boat = (x, z, ry, people) => {
   return g;
 };
 boat(-7.5, 7.5, 0.5, 3); boat(6.5, 8.5, -0.4, 2); boat(-1.5, 11, 0.1, 3); boat(-13, 14, 0.7, 2); boat(12, 15, -0.6, 3);
-// 远处：半淹的房子和窗灯
+// distance: half-drowned houses and lit windows
 for (let i = 0; i < 26; i++) {
   const x = r.range(-70, 70); if (Math.abs(x) < 10) continue; const z = r.range(-30, -12); const h = r.range(3, 9);
   add(B(r.range(4, 8), h, 5), T(r.pick(['#3a3270', '#453a7e', '#322a63'])), x, h / 2 - 1.5, z, null, 0.03);
   for (let k = 0; k < 3; k++) if (r() < 0.6) add(B(0.8, 0.7, 0.05), flat('#ffc46b'), x + r.range(-1.5, 1.5), r.range(1, h - 1.5), z + 2.55, null, 0);
 }
-// 前景：小满举起随身听（背影）
+// foreground: Mina holding up her Walkman
 const me = makeKid({ shirt: '#f4a259', bottom: '#3d5a80', extras: ['headphones', 'walkmanHand'], armR: [-2.5, 0.12], armL: [0, 0.15] });
 me.position.set(4.1, 0.1, 9.6); me.rotation.y = Math.PI + 0.35; scene.add(me);
 const myBoat = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.55, 4.4, 6, 1).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), T('#e2332a')); myBoat.scale.set(1, 0.45, 1); myBoat.position.set(4.1, 0.0, 10.3); myBoat.rotation.y = 0.35; scene.add(myBoat); outline(myBoat, 0.02);

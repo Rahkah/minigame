@@ -1,6 +1,6 @@
-// 《水位线》美术风格渲染库
-// 色阶光照 + 彩色阴影 + 描边 + 手绘噪声 + 世界空间水位线 + 胶片后处理
-// 所有概念场景共用这一套，后续正式游戏也直接沿用。
+// WATERLINE — stylized rendering kit
+// Stepped toon lighting + coloured shadows + ink outlines + painterly noise + world-space waterline + film post.
+// Every concept scene uses this; the production game can build on it directly.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -13,20 +13,20 @@ export { THREE };
 export const params = new URLSearchParams(location.search);
 export const C = (hex) => new THREE.Color(hex);
 
-// ---------- 调色板（sRGB 十六进制，THREE.Color 自动转线性） ----------
+// ---------- Palette (sRGB hex; THREE.Color converts to linear) ----------
 export const PAL = {
-  ink: '#2b2233',        // 墨：描边
-  paper: '#f6ebd9',      // 纸白
-  apricot: '#f4a259',    // 杏子橙：阳光
+  ink: '#2b2233',        // ink: outlines, text
+  paper: '#f6ebd9',      // paper
+  apricot: '#f4a259',    // apricot: sunlight
   peach: '#ffc59e',
-  pink: '#f28ca3',       // 晚霞粉
-  lavender: '#8e7cc3',   // 薰衣草：阴影
+  pink: '#f28ca3',       // dusk pink
+  lavender: '#8e7cc3',   // lavender: shadows
   shadow: '#5b4f8f',
-  mint: '#7fd1c1',       // 汽水薄荷：水
+  mint: '#7fd1c1',       // soda mint: water
   teal: '#3c8c99',
-  red: '#e2332a',        // 水位红
-  tile: '#eef0ea',       // 白瓷砖外墙
-  glass: '#4f86a8',      // 蓝玻璃
+  red: '#e2332a',        // waterline red
+  tile: '#eef0ea',       // pale render
+  glass: '#4f86a8',      // blue glass
   leaf: '#6a9a5b',
   leafDark: '#3f6e57',
   grass: '#9cbf6a',
@@ -34,7 +34,7 @@ export const PAL = {
   stone: '#a99f95',
 };
 
-// ---------- 随机 ----------
+// ---------- Seeded random ----------
 export function rng(seed = 1) {
   let s = Math.floor(seed) % 2147483647; if (s <= 0) s += 2147483646;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -44,7 +44,7 @@ export function rng(seed = 1) {
   return r;
 }
 
-// ---------- 全局 uniform（所有风格化材质共享引用） ----------
+// ---------- Global uniforms (shared by reference across all stylized materials) ----------
 export const G = {
   uTime: { value: 0 },
   uWaterline: { value: 12 },
@@ -99,7 +99,7 @@ vec3 applyFog(vec3 col, vec3 wp, float scale){
 }
 `;
 
-// 色阶贴图：阴影 / 半调 / 受光 三段
+// Ramp texture: shadow / mid / lit bands
 function makeRamp(stops) {
   const n = 64; const data = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) {
@@ -121,7 +121,7 @@ const UNIFORM_DECL = Object.keys(G).map((k) => {
   return `uniform ${t} ${k};`;
 }).join('\n');
 
-// ---------- 主材质：色阶卡通 ----------
+// ---------- Main material: stepped toon ----------
 // opts: { waterline=true, paint=1, fog=1, rim=1, emissive, vertexColors, ramp, below=true }
 export function toon(color, opts = {}) {
   const m = new THREE.MeshToonMaterial({
@@ -164,7 +164,7 @@ export function toon(color, opts = {}) {
         #endif
         vec3 getGradientIrradiance( vec3 normal, vec3 lightDirection ) {
           float dotNL = dot( normal, lightDirection );
-          // 手绘感：明暗交界线随世界坐标抖动
+          // hand-painted feel: wobble the terminator in world space
           float w = fbm3(vWorldPos * 0.9) - 0.5;
           dotNL += w * uWobble * uPaintLocal;
           vec2 coord = vec2( dotNL * 0.5 + 0.5, 0.0 );
@@ -174,33 +174,33 @@ export function toon(color, opts = {}) {
         {
           vec3 wp = vWorldPos;
           vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-          // 1) 笔触噪声：大块明度起伏 + 竖向刷痕
+          // 1) brush noise: broad value drift + vertical streaks
           float n1 = fbm3(wp * 0.33);
           float n2 = vnoise(wp * vec3(3.1, 0.45, 3.1));
           outgoingLight *= 1.0 + uPaint * uPaintLocal * ((n1 - 0.5) * 0.22 + (n2 - 0.5) * 0.09);
-          // 2) 轮廓逆光
+          // 2) rim light
           float rim = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
           rim = smoothstep(0.62, 0.78, rim) * max(wN.y * 0.5 + 0.5, 0.0);
           outgoingLight += uRimColor * rim * uRim * uRimLocal;
-          // 3) 水下焦散
+          // 3) underwater caustics
           if (uCaustic > 0.0) {
             float cs = caustic(wp.xz * 0.55, uTime * 0.6 + 23.0);
             cs = smoothstep(0.35, 0.55, cs);
             outgoingLight += uCausticColor * cs * uCaustic * max(wN.y, 0.0) * smoothstep(uSurfaceY, uSurfaceY - 30.0, wp.y + 30.0);
           }
-          // 4) 水位线：世界空间的一条红漆线
+          // 4) the waterline: one red painted line in world space
           float wy = wp.y + (vnoise(vec3(wp.x * 1.3, 0.0, wp.z * 1.3)) - 0.5) * 0.6 * uLineW;
           float dw = wy - uWaterline;
           float vertical = 1.0 - smoothstep(0.35, 0.75, abs(wN.y));
           float hwPix = fwidth(wy) * 1.4;
           float hw = mix(hwPix, uLineW, vertical);
           float stripe = 1.0 - smoothstep(hw, hw + fwidth(wy), abs(dw));
-          // 往下淌的漆
+          // paint drips
           float col = vnoise(vec3((wp.x + wp.z) * uDripF, 0.0, 0.0));
           float dripLen = pow(max(col - 0.72, 0.0) / 0.28, 1.5) * uDrip;
           float drip = step(0.0, -dw) * step(-dw, dripLen) * step(0.72, col) * vertical;
           drip *= step(abs(fract((wp.x + wp.z) * uDripF) - 0.5), 0.22);
-          // 线以下的预示（色彩脚本 / 地图模式）
+          // tint below the line (colour script / map mode)
           if (uBelowTint > 0.0 && dw < 0.0) {
             float hatch = step(0.62, fract((gl_FragCoord.x + gl_FragCoord.y) / 9.0));
             float lum = dot(outgoingLight, vec3(0.299, 0.587, 0.114));
@@ -209,7 +209,7 @@ export function toon(color, opts = {}) {
             outgoingLight = mix(outgoingLight, tinted, uBelowTint * uBelowLocal);
           }
           outgoingLight = mix(outgoingLight, uWaterlineColor, clamp(stripe + drip, 0.0, 1.0) * uWaterlineOn * uWLLocal);
-          // 5) 空气透视
+          // 5) aerial perspective
           outgoingLight = applyFog(outgoingLight, wp, uFogScale);
         }
         #include <opaque_fragment>`);
@@ -218,7 +218,7 @@ export function toon(color, opts = {}) {
   return m;
 }
 
-// ---------- 无光照材质（自发光窗、招牌、贴花） ----------
+// ---------- Unlit material (lit windows, signs, decals) ----------
 export function flat(color, opts = {}) {
   const m = new THREE.MeshBasicMaterial({
     color: color ?? '#ffffff', map: opts.map ?? null,
@@ -246,7 +246,7 @@ export function flat(color, opts = {}) {
   return m;
 }
 
-// ---------- 描边：外扩背面（反转外壳），粗细随距离保持屏幕大致恒定 ----------
+// ---------- Outlines: inverted hull, width scaled by distance to stay roughly constant on screen ----------
 const smoothCache = new WeakMap();
 function smoothGeo(geo) {
   if (smoothCache.has(geo)) return smoothCache.get(geo);
@@ -299,24 +299,24 @@ export function outline(mesh, thick = 0.035, color = PAL.ink) {
   o.raycast = () => {};
   o.userData.isOutline = true;
   o.frustumCulled = !mesh.isInstancedMesh;
-  mesh.add(o); // 子节点继承变换；实例化描边共用同一份 instanceMatrix
+  mesh.add(o); // child inherits the transform; instanced outlines share the instanceMatrix
   return o;
 }
-// 便捷：建 Mesh + 阴影 + 描边
+// helper: mesh + shadows + outline
 export function mk(geo, mat, { cast = true, receive = true, line = 0.035, lineColor } = {}) {
   const m = new THREE.Mesh(geo, mat);
   m.castShadow = cast; m.receiveShadow = receive;
   if (line) outline(m, line, lineColor);
   return m;
 }
-// 实例化后把描边挂到同一父节点
+// add an instanced mesh and its outline
 export function addInstanced(parent, inst, line = 0.03, lineColor) {
   parent.add(inst);
   if (line) outline(inst, line, lineColor);
   return inst;
 }
 
-// ---------- 天空穹顶：分层渐变 + 太阳光晕 + 可选色阶化 ----------
+// ---------- Sky dome: banded gradient + sun glow + optional posterize ----------
 export function sky({ top, mid, horizon, bottom, sunDir, sunColor = '#fff1c9', glow = 0.6, sunSize = 0.9993, steps = 0, stars = 0, h1 = [0.0, 0.22], h2 = [0.18, 0.7] }) {
   const u = {
     uTop: { value: C(top) }, uMid: { value: C(mid) }, uHorizon: { value: C(horizon) }, uBottom: { value: C(bottom ?? horizon) },
@@ -355,7 +355,7 @@ export function sky({ top, mid, horizon, bottom, sunDir, sunColor = '#fff1c9', g
   return mesh;
 }
 
-// ---------- 水面：平涂 + 菲涅尔天光 + 横向笔触高光 ----------
+// ---------- Water: flat colour + fresnel sky + horizontal brush glints ----------
 export function water({ shallow = PAL.mint, deep = PAL.teal, skyCol = '#f6b8b0', glint = '#fff3dc', size = 1200, y = 0, streak = 1 } = {}) {
   const u = { ...G, uShallow: { value: C(shallow) }, uDeep: { value: C(deep) }, uSky: { value: C(skyCol) }, uGlint: { value: C(glint) }, uStreak: { value: streak } };
   const m = new THREE.ShaderMaterial({
@@ -389,7 +389,7 @@ export function water({ shallow = PAL.mint, deep = PAL.teal, skyCol = '#f6b8b0',
   return mesh;
 }
 
-// ---------- 灯光：暖色主光 + 冷紫半球光（阴影永不发灰） ----------
+// ---------- Lights: warm key + cool violet hemisphere (shadows never go grey) ----------
 export function lights(scene, { sunDir, sunColor = '#ffd2a0', sunI = 2.6, skyCol = '#9d8fd6', groundCol = '#d38e74', hemiI = 1.15, shadowBox = 120, shadowRes = 4096, target = new THREE.Vector3() }) {
   const hemi = new THREE.HemisphereLight(skyCol, groundCol, hemiI);
   scene.add(hemi);
@@ -404,7 +404,7 @@ export function lights(scene, { sunDir, sunColor = '#ffd2a0', sunI = 2.6, skyCol
   return { hemi, sun };
 }
 
-// ---------- 后处理：调色 + 纸纹 + 颗粒 + 暗角 + 网点 + 色差 ----------
+// ---------- Post: grade + paper + grain + vignette + halftone + chromatic aberration ----------
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 },
@@ -436,7 +436,7 @@ const GradeShader = {
       col = mix(col, col * uShadowTint * 2.0, (1.0 - smoothstep(0.0, 0.55, l)) * uSplit);
       col = mix(col, col * uHighTint * 1.08, smoothstep(0.55, 1.0, l) * uSplit);
       if (uPosterize > 0.0) col = floor(col * uPosterize + 0.5) / uPosterize;
-      // 网点：只在暗部出现
+      // halftone, only in the darks
       if (uHalftone > 0.0) {
         vec2 p = gl_FragCoord.xy; float a = 0.785;
         vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * p / uHalfSize;
@@ -445,15 +445,15 @@ const GradeShader = {
         float dotm = 1.0 - smoothstep(rad - 0.06, rad + 0.06, dd);
         col = mix(col, col * vec3(0.72, 0.66, 0.86), dotm * uHalftone * (1.0 - smoothstep(0.25, 0.6, l)));
       }
-      // 纸纹：纤维 + 斑驳
+      // paper: fibres + blotches
       vec2 fp = gl_FragCoord.xy;
       float fib = vnoise(vec3(fp.x * 0.9, fp.y * 0.08, 1.0)) * 0.5 + vnoise(vec3(fp * 0.35, 2.0)) * 0.5;
       float blot = fbm3(vec3(fp * 0.004, 3.0));
       col *= 1.0 - uPaper * ((fib - 0.5) * 0.07 + (blot - 0.5) * 0.08);
-      // 颗粒
+      // grain
       float g = hash2(fp + fract(uTime) * 91.7) - 0.5;
       col += g * uGrain * (0.6 + 0.4 * (1.0 - l));
-      // 暗角（偏紫）
+      // violet vignette
       float v = smoothstep(0.2, 0.9, length(dc * vec2(1.0, 0.85)) * 1.3);
       col = mix(col, col * vec3(0.62, 0.55, 0.78), v * uVignette);
       gl_FragColor = vec4(col, 1.0);
@@ -488,8 +488,9 @@ export function makePost(renderer, scene, camera, { bloom = 0.35, bloomThreshold
   return { composer, gradePass, bloomPass };
 }
 
-// ---------- 文字贴图（招牌、红漆标记、手写字） ----------
-export async function fontsReady(list) {
+// ---------- Text textures (signs, paint marks, handwriting) ----------
+export const UI_FONTS = [['40px "Bungee"', 'ABC'], ['40px "Permanent Marker"', '156.5'], ['700 40px "Caveat"', 'abc'], ['500 40px "Caveat"', 'abc'], ['40px "Special Elite"', 'abc'], ['40px "Abril Fatface"', 'W'], ['40px "Archivo Black"', 'A'], ['40px "Patrick Hand"', 'a']];
+export async function fontsReady(list = UI_FONTS) {
   try { await Promise.all(list.map(([f, t]) => document.fonts.load(f, t))); } catch (e) { console.warn('font', e); }
 }
 export function textTexture(drawFn, w = 512, h = 256) {
@@ -498,8 +499,8 @@ export function textTexture(drawFn, w = 512, h = 256) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
-// 喷漆感：多次轻微偏移叠印 + 毛边
-export function sprayText(g, text, x, y, size, color, font = '"ZCOOL QingKe HuangYou"', seed = 3) {
+// spray-paint look: jittered overprints + speckle
+export function sprayText(g, text, x, y, size, color, font = '"Permanent Marker"', seed = 3) {
   const r = rng(seed);
   g.save(); g.fillStyle = color; g.font = `${size}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.globalAlpha = 0.18; for (let i = 0; i < 10; i++) g.fillText(text, x + r.range(-3, 3), y + r.range(-3, 3));
@@ -508,7 +509,7 @@ export function sprayText(g, text, x, y, size, color, font = '"ZCOOL QingKe Huan
   g.restore();
 }
 
-// ---------- 渲染完成信号（截图脚本等待它） ----------
+// ---------- Ready signal (the screenshot script waits for it) ----------
 export function done(renderFn, frames = 3) {
   let i = 0;
   const step = () => { renderFn(); if (++i < frames) requestAnimationFrame(step); else { window.__ready = true; } };
